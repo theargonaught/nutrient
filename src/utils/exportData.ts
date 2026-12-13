@@ -1,4 +1,5 @@
 import { Log } from '../types';
+import { loggedAmountText } from './units';
 
 // ─── Formatting helpers ────────────────────────────────────────────────────────
 
@@ -51,7 +52,7 @@ function logToRow(log: Log): (string | number)[] | null {
     const n = log.totalNutrition;
     const details = (log.items ?? [])
       .filter((i) => i.enabled)
-      .map((i) => `${i.ingredientName} ${i.quantity}${i.unit}`)
+      .map((i) => `${i.ingredientName} ${loggedAmountText(i.amount, i.quantity, i.unit)}`)
       .join('; ');
     return [
       date, time, 'Meal', log.mealName ?? '',
@@ -67,7 +68,7 @@ function logToRow(log: Log): (string | number)[] | null {
       date, time, 'Ingredient', log.ingredientName ?? '',
       rnd(n.calories), rnd(n.protein_g), rnd(n.carbohydrates_g),
       rnd(n.fat_g), rnd(n.fiber_g), rnd(n.sugar_g),
-      '', '', `${log.quantity ?? ''} ${log.unit ?? ''}`.trim(), log.notes ?? '',
+      '', '', loggedAmountText(log.amount, log.quantity, log.unit), log.notes ?? '',
     ];
   }
 

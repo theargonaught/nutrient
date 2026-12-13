@@ -17,9 +17,14 @@ export interface Ingredient {
   id: string;
   name: string;
   brand: string | null;
-  baseUnit: 'fl oz' | 'g' | 'ml' | 'cup' | 'tsp' | 'tbsp' | 'piece';
+  baseUnit: 'fl oz' | 'g' | 'oz' | 'ml' | 'cup' | 'tsp' | 'tbsp' | 'piece';
   /** How many baseUnits = 1 serving. null / undefined = not set. */
   servingSize?: number | null;
+  /**
+   * Density (grams per ml). Lets the ingredient be measured by weight when
+   * its baseUnit is a volume and vice versa. null / undefined = unknown.
+   */
+  gramsPerMl?: number | null;
   perUnit: Nutrition;
   labelIngredients: string | null;
   imageUrl: string | null;
@@ -32,7 +37,9 @@ export interface Variable {
   id: string;
   name: string;
   ingredientId: string;
+  /** Quantity in the ingredient's baseUnits (what nutrition scales by). */
   defaultQuantity: number;
+  /** Unit the amount is displayed/entered in (any unit convertible for the ingredient). */
   defaultUnit: string;
   defaultEnabled: boolean;
   createdAt: Timestamp;
@@ -55,11 +62,16 @@ export interface Meal {
 }
 
 export interface LogItem {
-  variableId: string;
+  /** null when the ingredient was added while logging rather than coming from the meal card. */
+  variableId: string | null;
   ingredientId: string;
   ingredientName: string;
+  /** Quantity in the ingredient's baseUnits. */
   quantity: number;
+  /** Unit the user measured in. */
   unit: string;
+  /** Amount in `unit`. Missing on older logs, where unit === baseUnit and amount === quantity. */
+  amount?: number;
   enabled: boolean;
   nutrition: Nutrition;
 }
@@ -82,6 +94,7 @@ export interface Log {
   ingredientName?: string | null;
   quantity?: number | null;
   unit?: string | null;
+  amount?: number | null;
   nutrition?: Nutrition | null;
 
   // weight

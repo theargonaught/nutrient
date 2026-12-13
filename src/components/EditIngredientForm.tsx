@@ -6,7 +6,7 @@ import { customEntries } from '../utils/nutrients';
 import { ArrowLeft } from 'lucide-react';
 import { CustomNutrientRow } from './CustomNutrientsEditor';
 import { IngredientFormFields } from './IngredientFormFields';
-import { baseUnits } from '../utils/ingredientForm';
+import { baseUnits, densityFromForm, densityToForm } from '../utils/ingredientForm';
 
 interface EditIngredientFormProps {
   ingredient: Ingredient;
@@ -32,6 +32,7 @@ export const EditIngredientForm: React.FC<EditIngredientFormProps> = ({ ingredie
     sugar_g: ingredient.perUnit.sugar_g,
     fiber_g: ingredient.perUnit.fiber_g,
     labelIngredients: ingredient.labelIngredients || '',
+    ...densityToForm(ingredient),
   });
   const [customNutrients, setCustomNutrients] = useState<CustomNutrientRow[]>([]);
 
@@ -99,6 +100,7 @@ export const EditIngredientForm: React.FC<EditIngredientFormProps> = ({ ingredie
         brand: formData.brand.trim() || null,
         baseUnit: formData.baseUnit as typeof baseUnits[number],
         servingSize: formData.servingSize > 0 ? formData.servingSize : null,
+        gramsPerMl: densityFromForm(formData),
         perUnit: {
           calories: formData.calories / divisor,
           protein_g: formData.protein_g / divisor,

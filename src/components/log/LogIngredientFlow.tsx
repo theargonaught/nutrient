@@ -5,17 +5,29 @@ import { nowTimeString, combineDateTime } from '../../hooks/useLog';
 import { calcIngredientNutrition } from '../../hooks/useMeals';
 import { MacroSummary } from '../meals/MacroSummary';
 import { AddIngredientModal } from '../AddIngredientModal';
+import { AmountControl } from '../AmountControl';
+import { AmountUnit, defaultAmount, defaultUnit, toBase } from '../../utils/units';
 
 interface Props {
   ingredients: Ingredient[];
   logDate: Date;
-  onConfirm: (ingredient: Ingredient, quantity: number, timestamp: Date) => Promise<void>;
+  onConfirm: (ingredient: Ingredient, quantity: number, unit: string, timestamp: Date) => Promise<void>;
   onCancel: () => void;
 }
 
 type Step =
   | { type: 'search' }
-  | { type: 'quantity'; ingredient: Ingredient; qty: string };
+  | { type: 'quantity'; ingredient: Ingredient; quantity: number; unit: AmountUnit };
+
+const startQuantity = (ingredient: Ingredient): Step => {
+  const unit = defaultUnit(ingredient);
+  return {
+    type: 'quantity',
+    ingredient,
+    unit,
+    quantity: toBase(ingredient, defaultAmount(unit), unit),
+  };
+};
 
 export const LogIngredientFlow: React.FC<Props> = ({
   ingredients,
@@ -31,7 +43,7 @@ export const LogIngredientFlow: React.FC<Props> = ({
 
   const handleIngredientCreated = (ingredient: Ingredient) => {
     setShowAddIngredientModal(false);
-    setStep({ type: 'quantity', ingredient, qty: '100' });
+    setStep(startQuantity(ingredient));
   };
 
   const filtered = useMemo(() => {
@@ -46,14 +58,10 @@ export const LogIngredientFlow: React.FC<Props> = ({
 
   const handleConfirm = async () => {
     if (step.type !== 'quantity') return;
-    const displayQty = parseFloat(step.qty);
-    if (isNaN(displayQty) || displayQty <= 0) return;
-    const { servingSize } = step.ingredient;
-    // qty is in % of serving when servingSize set, or raw units otherwise
-    const rawQty = (servingSize && servingSize > 0) ? (displayQty / 100) * servingSize : displayQty;
+    if (!(step.quantity > 0)) return;
     setIsSaving(true);
     try {
-      await onConfirm(step.ingredient, rawQty, combineDateTime(logDate, timeStr));
+      await onConfirm(step.ingredient, step.quantity, step.unit, combineDateTime(logDate, timeStr));
     } finally {
       setIsSaving(false);
     }
@@ -113,7 +121,7 @@ export const LogIngredientFlow: React.FC<Props> = ({
                 <button
                   key={ingredient.id}
                   onClick={() => {
-                    setStep({ type: 'quantity', ingredient, qty: '100' });
+                    setStep(startQuantity(ingredient));
                   }}
                   className="w-full flex items-center justify-between py-3 hover:bg-gray-50 transition text-left rounded-lg px-2 -mx-2"
                 >
@@ -167,13 +175,8 @@ export const LogIngredientFlow: React.FC<Props> = ({
   // Quantity + time step
   // ════════════════════════════════════════════════════════════════════════════
 
-  const { ingredient, qty } = step;
-  const { servingSize } = ingredient;
-  const isServingMode = !!(servingSize && servingSize > 0);
-  const displayQty = parseFloat(qty) || 0;
-  // qty is portion% when servingSize set, raw units otherwise
-  const rawQty = isServingMode ? (displayQty / 100) * servingSize! : displayQty;
-  const previewNutrition = calcIngredientNutrition(ingredient, rawQty);
+  const { ingredient, quantity, unit } = step;
+  const previewNutrition = calcIngredientNutrition(ingredient, quantity);
 
   return (
     <div className="max-w-2xl mx-auto px-4 py-6">
@@ -193,49 +196,21 @@ export const LogIngredientFlow: React.FC<Props> = ({
           )}
         </div>
 
-        {/* Quantity */}
+        {/* Amount */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            {isServingMode ? 'Portion (% of serving)' : `Quantity (${ingredient.baseUnit})`}
-          </label>
-          <input
+          <label className="block text-sm font-medium text-gray-700 mb-2">Amount</label>
+          <AmountControl
+            ingredient={ingredient}
+            quantity={quantity}
+            unit={unit}
+            onChange={(q, u) => setStep({ ...step, quantity: q, unit: u })}
+            onEnter={handleConfirm}
             autoFocus
-            type="number"
-            value={qty}
-            onChange={(e) => setStep({ ...step, qty: e.target.value })}
-            onKeyDown={(e) => e.key === 'Enter' && handleConfirm()}
-            step={isServingMode ? '5' : '1'}
-            min="0"
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
           />
-          {isServingMode ? (
-            <>
-              <p className="text-xs text-gray-400 mt-1">
-                100% = {servingSize} {ingredient.baseUnit} (1 serving)
-                {displayQty > 0 && displayQty !== 100 && ` · ${displayQty}% = ${Math.round(rawQty)} ${ingredient.baseUnit}`}
-              </p>
-              <div className="flex gap-2 mt-2">
-                {[25, 50, 75, 100].map((pct) => (
-                  <button
-                    key={pct}
-                    type="button"
-                    onClick={() => setStep({ ...step, qty: String(pct) })}
-                    className={`flex-1 py-1 text-xs rounded border transition font-medium ${
-                      displayQty === pct
-                        ? 'bg-blue-600 text-white border-blue-600'
-                        : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'
-                    }`}
-                  >
-                    {pct}%
-                  </button>
-                ))}
-              </div>
-            </>
-          ) : null}
         </div>
 
         {/* Nutrition preview */}
-        {rawQty > 0 && (
+        {quantity > 0 && (
           <div>
             <p className="text-sm text-gray-500 mb-2">Nutrition preview</p>
             <MacroSummary nutrition={previewNutrition} />
@@ -259,7 +234,7 @@ export const LogIngredientFlow: React.FC<Props> = ({
         <div className="flex gap-3">
           <button
             onClick={handleConfirm}
-            disabled={isSaving || !qty || parseFloat(qty) <= 0}
+            disabled={isSaving || !(quantity > 0)}
             className="flex-1 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition font-medium disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isSaving ? 'Logging…' : 'Log Ingredient'}

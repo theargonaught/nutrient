@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, Search, X } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { searchUsdaFoods, mapUsdaFoodToFormData, UsdaFood, UsdaApiError } from '../services/usda';
+import { searchUsdaFoods, mapUsdaFoodToFormData, fetchUsdaDensity, UsdaFood, UsdaApiError } from '../services/usda';
 import { IngredientFormData } from '../utils/ingredientForm';
 
 interface Props {
@@ -53,8 +53,17 @@ export const UsdaFoodSearch: React.FC<Props> = ({ initialQuery = '', onSelect, o
     };
   }, [query]);
 
-  const handlePick = (food: UsdaFood) => {
-    onSelect(mapUsdaFoodToFormData(food));
+  const [picking, setPicking] = useState<number | null>(null);
+
+  const handlePick = async (food: UsdaFood) => {
+    if (picking !== null) return;
+    let data = mapUsdaFoodToFormData(food);
+    if (!data.densityGrams) {
+      setPicking(food.fdcId);
+      data = { ...data, ...(await fetchUsdaDensity(food.fdcId)) };
+      setPicking(null);
+    }
+    onSelect(data);
     toast.success('Pre-filled from USDA — review before saving');
   };
 
@@ -117,6 +126,9 @@ export const UsdaFoodSearch: React.FC<Props> = ({ initialQuery = '', onSelect, o
                   {[food.brandOwner || food.brandName, food.dataType].filter(Boolean).join(' · ')}
                 </p>
               </div>
+              {picking === food.fdcId && (
+                <div className="w-4 h-4 border-2 border-blue-200 border-t-blue-600 rounded-full animate-spin flex-shrink-0 ml-2" />
+              )}
             </button>
           ))}
         </div>

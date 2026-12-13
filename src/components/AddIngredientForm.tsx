@@ -3,7 +3,7 @@ import { useIngredients } from '../hooks/useIngredients';
 import { ArrowLeft, Search } from 'lucide-react';
 import { CustomNutrientRow } from './CustomNutrientsEditor';
 import { IngredientFormFields } from './IngredientFormFields';
-import { emptyIngredientFormData } from '../utils/ingredientForm';
+import { emptyIngredientFormData, densityFromForm } from '../utils/ingredientForm';
 import { UsdaFoodSearch } from './UsdaFoodSearch';
 
 interface AddIngredientFormProps {
@@ -45,6 +45,7 @@ export const AddIngredientForm: React.FC<AddIngredientFormProps> = ({ onClose })
         brand: formData.brand.trim() || null,
         baseUnit: formData.baseUnit,
         servingSize: formData.servingSize > 0 ? formData.servingSize : null,
+        gramsPerMl: densityFromForm(formData),
         perUnit: {
           calories: formData.calories / divisor,
           protein_g: formData.protein_g / divisor,

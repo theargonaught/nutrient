@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Trash2, ChevronDown, ChevronUp, UtensilsCrossed, Apple, Scale } from 'lucide-react';
 import { Log } from '../../types';
 import { formatLogTime } from '../../hooks/useLog';
+import { loggedAmountText } from '../../utils/units';
 
 interface Props {
   log: Log;
@@ -79,7 +80,7 @@ export const LogEntry: React.FC<Props> = ({ log, weightUnit, onDelete }) => {
                   >
                     <span>{item.ingredientName}</span>
                     <span>
-                      {item.quantity} {item.unit}
+                      {loggedAmountText(item.amount, item.quantity, item.unit)}
                       <span className="ml-1 text-gray-400">
                         ({fmt(item.nutrition.calories)} cal)
                       </span>
@@ -119,7 +120,7 @@ export const LogEntry: React.FC<Props> = ({ log, weightUnit, onDelete }) => {
               <div className="min-w-0">
                 <p className="font-semibold text-gray-900 truncate">{log.ingredientName}</p>
                 <p className="text-xs text-gray-400 mt-0.5">
-                  {log.quantity} {log.unit} · {formatLogTime(log.timestamp)}
+                  {loggedAmountText(log.amount, log.quantity, log.unit)} · {formatLogTime(log.timestamp)}
                 </p>
               </div>
               <span className="font-bold text-gray-900 text-sm flex-shrink-0">

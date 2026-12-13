@@ -3,6 +3,7 @@ import { Edit2, Trash2, ChevronDown, ChevronUp } from 'lucide-react';
 import { Meal, Variable, Ingredient } from '../../types';
 import { MacroSummary } from './MacroSummary';
 import { calcIngredientNutrition, sumNutrition } from '../../hooks/useMeals';
+import { describeAmount, fromBase, resolveUnit } from '../../utils/units';
 
 interface Props {
   meal: Meal;
@@ -40,7 +41,7 @@ export const MealCard: React.FC<Props> = ({
           variable,
           ingredient,
           quantity,
-          unit: variable.defaultUnit,
+          unit: resolveUnit(ingredient, variable.defaultUnit),
           enabled,
           nutrition: calcIngredientNutrition(ingredient, quantity),
         },
@@ -119,7 +120,7 @@ export const MealCard: React.FC<Props> = ({
                   {e.variable.name}
                 </span>
                 <span className="text-gray-500 flex-shrink-0 text-right">
-                  {e.quantity} {e.unit}
+                  {describeAmount(fromBase(e.ingredient, e.quantity, e.unit), e.unit)}
                   <span className="ml-2 text-gray-400">
                     ({Math.round(e.nutrition.calories)} cal)
                   </span>

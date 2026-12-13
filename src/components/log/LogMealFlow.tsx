@@ -1,10 +1,19 @@
 import React, { useState, useMemo } from 'react';
-import { ArrowLeft, Plus, Search, X, ChevronRight, Check } from 'lucide-react';
+import { ArrowLeft, Plus, Search, X, ChevronRight } from 'lucide-react';
 import { Meal, Variable, Ingredient } from '../../types';
 import { ResolvedMealItem, nowTimeString, combineDateTime } from '../../hooks/useLog';
 import { calcIngredientNutrition, sumNutrition, MealIngredientEntry } from '../../hooks/useMeals';
 import { MacroSummary } from '../meals/MacroSummary';
 import { MealForm } from '../meals/MealForm';
+import { AmountControl } from '../AmountControl';
+import { IngredientPicker } from '../IngredientPicker';
+import {
+  AmountUnit,
+  defaultAmount,
+  defaultUnit,
+  resolveUnit,
+  toBase,
+} from '../../utils/units';
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
@@ -18,6 +27,7 @@ interface Props {
     name: string,
     entries: MealIngredientEntry[],
   ) => Promise<{ meal: Meal; variables: Variable[] }>;
+  onUpdateMeal: (meal: Meal, name: string, entries: MealIngredientEntry[]) => Promise<void>;
   onCancel: () => void;
 }
 
@@ -28,28 +38,12 @@ type Step =
 
 interface AdjustItem extends ResolvedMealItem {
   localId: string;
+  /** Only for items added while logging: also save them to the card as an add-in. */
+  saveToCard?: boolean;
 }
 
 let _counter = 0;
 const nextId = () => `adj-${++_counter}`;
-
-/** Convert raw baseUnit quantity → display quantity (servings or raw). */
-function toDisplay(rawQty: number, ingredient: Ingredient): number {
-  const ss = ingredient.servingSize;
-  return ss && ss > 0 ? rawQty / ss : rawQty;
-}
-
-/** Convert display quantity → raw baseUnit quantity. */
-function toRaw(displayQty: number, ingredient: Ingredient): number {
-  const ss = ingredient.servingSize;
-  return ss && ss > 0 ? displayQty * ss : displayQty;
-}
-
-/** Unit label shown next to the input. */
-function unitLabel(ingredient: Ingredient): string {
-  const ss = ingredient.servingSize;
-  return ss && ss > 0 ? 'srv' : ingredient.baseUnit;
-}
 
 // ─── Component ─────────────────────────────────────────────────────────────────
 
@@ -60,6 +54,7 @@ export const LogMealFlow: React.FC<Props> = ({
   logDate,
   onConfirm,
   onCreateMeal,
+  onUpdateMeal,
   onCancel,
 }) => {
   const [step, setStep] = useState<Step>({ type: 'select' });
@@ -67,6 +62,7 @@ export const LogMealFlow: React.FC<Props> = ({
   const [timeStr, setTimeStr] = useState(nowTimeString());
   const [isSaving, setIsSaving] = useState(false);
   const [portionPct, setPortionPct] = useState('100');
+  const [showPicker, setShowPicker] = useState(false);
 
   // ── Filtered meal list ──
 
@@ -94,7 +90,7 @@ export const LogMealFlow: React.FC<Props> = ({
             variable,
             ingredient,
             quantity: mv.overrideQuantity ?? variable.defaultQuantity,
-            unit: variable.defaultUnit,
+            unit: resolveUnit(ingredient, variable.defaultUnit),
             enabled: mv.overrideEnabled ?? variable.defaultEnabled,
           },
         ];
@@ -127,28 +123,43 @@ export const LogMealFlow: React.FC<Props> = ({
 
   // ── Adjust-step item mutations ──
 
-  /** displayVal is in servings (if servingSize set) or raw units. Stored as raw units. */
-  const updateQty = (localId: string, displayVal: string, ingredient: Ingredient) => {
+  const patchItem = (localId: string, patch: Partial<AdjustItem>) => {
     if (step.type !== 'adjust') return;
-    const dv = parseFloat(displayVal);
-    if (isNaN(dv) || dv < 0) return;
-    const rawQty = toRaw(dv, ingredient);
     setStep({
       ...step,
-      items: step.items.map((i) =>
-        i.localId === localId ? { ...i, quantity: rawQty } : i,
-      ),
+      items: step.items.map((i) => (i.localId === localId ? { ...i, ...patch } : i)),
     });
   };
 
-  const toggleEnabled = (localId: string) => {
+  /** Card items toggle back to the add-in list; on-the-fly items are dropped entirely. */
+  const removeItem = (item: AdjustItem) => {
     if (step.type !== 'adjust') return;
+    if (item.variable) {
+      patchItem(item.localId, { enabled: false });
+    } else {
+      setStep({ ...step, items: step.items.filter((i) => i.localId !== item.localId) });
+    }
+  };
+
+  const addExtraIngredient = (ingredient: Ingredient) => {
+    if (step.type !== 'adjust') return;
+    const unit = defaultUnit(ingredient);
     setStep({
       ...step,
-      items: step.items.map((i) =>
-        i.localId === localId ? { ...i, enabled: !i.enabled } : i,
-      ),
+      items: [
+        ...step.items,
+        {
+          localId: nextId(),
+          variable: null,
+          ingredient,
+          unit,
+          quantity: toBase(ingredient, defaultAmount(unit), unit),
+          enabled: true,
+          saveToCard: true,
+        },
+      ],
     });
+    setShowPicker(false);
   };
 
   const portionMultiplier = Math.max(0, parseFloat(portionPct) || 100) / 100;
@@ -157,10 +168,32 @@ export const LogMealFlow: React.FC<Props> = ({
     if (step.type !== 'adjust') return;
     setIsSaving(true);
     try {
-      const scaledItems = step.items.map((i) => ({
-        ...i,
-        quantity: i.quantity * portionMultiplier,
-      }));
+      // New add-ins go onto the card first (as optional, at the amount just
+      // used), keeping the card's existing defaults untouched.
+      const toSave = step.items.filter((i) => !i.variable && i.saveToCard);
+      if (toSave.length > 0) {
+        const existing: MealIngredientEntry[] = resolveMeal(step.meal).map((i) => ({
+          localId: i.localId,
+          ingredient: i.ingredient,
+          quantity: i.quantity,
+          unit: i.unit,
+          enabled: i.enabled,
+        }));
+        const added: MealIngredientEntry[] = toSave.map((i) => ({
+          localId: i.localId,
+          ingredient: i.ingredient,
+          quantity: i.quantity,
+          unit: i.unit,
+          enabled: false,
+        }));
+        await onUpdateMeal(step.meal, step.meal.name, [...existing, ...added]);
+      }
+      const scaledItems = step.items
+        .filter((i) => i.variable || i.enabled)
+        .map((i) => ({
+          ...i,
+          quantity: i.quantity * portionMultiplier,
+        }));
       await onConfirm(step.meal, scaledItems, combineDateTime(logDate, timeStr));
     } finally {
       setIsSaving(false);
@@ -293,6 +326,8 @@ export const LogMealFlow: React.FC<Props> = ({
   // ════════════════════════════════════════════════════════════════════════════
 
   const { meal, items } = step;
+  const included = items.filter((i) => i.enabled);
+  const addIns = items.filter((i) => !i.enabled);
 
   const totalNutrition = sumNutrition(
     items
@@ -314,7 +349,7 @@ export const LogMealFlow: React.FC<Props> = ({
         <div>
           <h2 className="text-xl font-bold text-gray-900">{meal.name}</h2>
           <p className="text-sm text-gray-400 mt-0.5">
-            Adjust quantities or toggle items off, then confirm.
+            Set the amounts, tap any add-ins you used, then log it.
           </p>
         </div>
 
@@ -349,60 +384,98 @@ export const LogMealFlow: React.FC<Props> = ({
           </div>
         </div>
 
-        {/* Ingredient rows */}
+        {/* What's in it */}
         <div className="space-y-2">
-          {items.map((item) => {
-            const dispQty = toDisplay(item.quantity, item.ingredient);
-            const dispUnit = unitLabel(item.ingredient);
+          {included.length === 0 && (
+            <p className="text-sm text-gray-400 text-center py-4 border border-dashed border-gray-200 rounded-lg">
+              Nothing selected yet — tap an add-in below.
+            </p>
+          )}
+          {included.map((item) => {
             const rowCal = Math.round(
               calcIngredientNutrition(item.ingredient, item.quantity).calories,
             );
             return (
-              <div
-                key={item.localId}
-                className={`flex items-center gap-2 p-3 rounded-lg border transition ${
-                  item.enabled
-                    ? 'border-gray-200 bg-white'
-                    : 'border-gray-100 bg-gray-50 opacity-60'
-                }`}
-              >
-                {/* Enable toggle */}
-                <button
-                  type="button"
-                  onClick={() => toggleEnabled(item.localId)}
-                  className={`w-5 h-5 rounded border-2 flex-shrink-0 flex items-center justify-center transition ${
-                    item.enabled
-                      ? 'border-blue-500 bg-blue-500 text-white'
-                      : 'border-gray-300 bg-white'
-                  }`}
-                >
-                  {item.enabled && <Check className="w-3 h-3" />}
-                </button>
-
-                {/* Name + cal */}
-                <div className="flex-1 min-w-0">
-                  <p className="font-medium text-sm text-gray-900 truncate">
-                    {item.ingredient.name}
-                  </p>
-                  <p className="text-xs text-gray-400">{rowCal} cal</p>
+              <div key={item.localId} className="p-3 rounded-lg border border-gray-200 bg-white">
+                <div className="flex items-center gap-2 mb-2">
+                  <div className="flex-1 min-w-0">
+                    <p className="font-medium text-sm text-gray-900 truncate">
+                      {item.ingredient.name}
+                    </p>
+                    <p className="text-xs text-gray-400">{rowCal} cal</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => removeItem(item)}
+                    className="text-gray-300 hover:text-gray-500 p-1 flex-shrink-0"
+                    title={item.variable ? 'Not this time' : 'Remove'}
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
                 </div>
-
-                {/* Qty input */}
-                <div className="flex items-center gap-1 flex-shrink-0">
-                  <input
-                    type="number"
-                    value={dispQty}
-                    onChange={(e) => updateQty(item.localId, e.target.value, item.ingredient)}
-                    step={item.ingredient.servingSize ? '0.5' : '1'}
-                    min="0"
-                    className="w-20 px-2 py-1 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-transparent text-right"
-                  />
-                  <span className="text-sm text-gray-500 w-10">{dispUnit}</span>
-                </div>
+                <AmountControl
+                  ingredient={item.ingredient}
+                  quantity={item.quantity}
+                  unit={item.unit as AmountUnit}
+                  onChange={(quantity, unit) => patchItem(item.localId, { quantity, unit })}
+                />
+                {!item.variable && (
+                  <label className="flex items-center gap-2 mt-2 text-xs text-gray-500 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={!!item.saveToCard}
+                      onChange={(e) => patchItem(item.localId, { saveToCard: e.target.checked })}
+                      className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                    />
+                    Save to “{meal.name}” as an add-in
+                  </label>
+                )}
               </div>
             );
           })}
         </div>
+
+        {/* Add-ins: card items not in this one */}
+        <div>
+          {addIns.length > 0 && (
+            <>
+              <p className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-2">
+                Add-ins
+              </p>
+              <div className="flex flex-wrap gap-2 mb-3">
+                {addIns.map((item) => (
+                  <button
+                    key={item.localId}
+                    type="button"
+                    onClick={() => patchItem(item.localId, { enabled: true })}
+                    className="flex items-center gap-1 px-3 py-1.5 text-sm rounded-full border border-gray-300 text-gray-700 hover:border-blue-400 hover:text-blue-600 hover:bg-blue-50 transition"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    {item.ingredient.name}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+          <button
+            type="button"
+            onClick={() => setShowPicker(true)}
+            className="flex items-center gap-1.5 text-sm text-blue-600 hover:text-blue-700 font-medium transition"
+          >
+            <Plus className="w-4 h-4" />
+            Add another ingredient
+          </button>
+        </div>
+
+        {showPicker && (
+          <IngredientPicker
+            ingredients={ingredients}
+            excludeIds={items.map((i) => i.ingredient.id)}
+            title={`Add to ${meal.name}`}
+            onPick={addExtraIngredient}
+            onClose={() => setShowPicker(false)}
+          />
+        )}
 
         {/* Total */}
         <div>
@@ -427,7 +500,7 @@ export const LogMealFlow: React.FC<Props> = ({
         <div className="flex gap-3">
           <button
             onClick={handleConfirm}
-            disabled={isSaving || items.length === 0}
+            disabled={isSaving || included.length === 0}
             className="flex-1 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition font-medium disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isSaving ? 'Logging…' : 'Log Meal'}

@@ -12,6 +12,7 @@ import {
 import { db } from '../config/firebase';
 import { Log, Meal, Variable, Ingredient, LogItem, Nutrition } from '../types';
 import { calcIngredientNutrition, sumNutrition } from './useMeals';
+import { fromBase } from '../utils/units';
 import toast from 'react-hot-toast';
 
 // ─── Helpers ───────────────────────────────────────────────────────────────────
@@ -63,10 +64,15 @@ export function dailyNutritionTotal(logs: Log[]): Nutrition {
 
 // ─── Resolved item used when logging a meal ────────────────────────────────────
 
+const round3 = (n: number) => Math.round(n * 1000) / 1000;
+
 export interface ResolvedMealItem {
-  variable: Variable;
+  /** null for an ingredient added on the fly while logging (not on the card). */
+  variable: Variable | null;
   ingredient: Ingredient;
+  /** Quantity in the ingredient's baseUnits. */
   quantity: number;
+  /** Unit the user measured in. */
   unit: string;
   enabled: boolean;
 }
@@ -105,11 +111,12 @@ export const useLog = () => {
       timestamp: Date,
     ): Promise<string> => {
       const logItems: LogItem[] = items.map((item) => ({
-        variableId: item.variable.id,
+        variableId: item.variable?.id ?? null,
         ingredientId: item.ingredient.id,
         ingredientName: item.ingredient.name,
         quantity: item.quantity,
         unit: item.unit,
+        amount: round3(fromBase(item.ingredient, item.quantity, item.unit)),
         enabled: item.enabled,
         nutrition: calcIngredientNutrition(item.ingredient, item.quantity),
       }));
@@ -142,6 +149,7 @@ export const useLog = () => {
     async (
       ingredient: Ingredient,
       quantity: number,
+      unit: string,
       timestamp: Date,
     ): Promise<string> => {
       const nutrition = calcIngredientNutrition(ingredient, quantity);
@@ -152,7 +160,8 @@ export const useLog = () => {
         ingredientId: ingredient.id,
         ingredientName: ingredient.name,
         quantity,
-        unit: ingredient.baseUnit,
+        unit,
+        amount: round3(fromBase(ingredient, quantity, unit)),
         nutrition,
         timestamp: FsTimestamp.fromDate(timestamp),
         notes: null,

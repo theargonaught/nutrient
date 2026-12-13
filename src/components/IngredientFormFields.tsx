@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { CustomNutrientsEditor, CustomNutrientRow } from './CustomNutrientsEditor';
 import { baseUnits, IngredientFormData } from '../utils/ingredientForm';
 import { DecimalInput } from './DecimalInput';
+import { VOLUME_UNITS } from '../utils/units';
 
 // ── Reusable number field with inline × clear button ───────────────────────
 
@@ -137,6 +138,42 @@ export const IngredientFormFields: React.FC<Props> = ({
         </p>
       </div>
     </div>
+
+    {/* Weight ↔ volume */}
+    {formData.baseUnit !== 'piece' && (
+      <div>
+        <label className="block text-sm font-medium text-gray-700 mb-1">
+          Weight of a volume (Optional)
+        </label>
+        <div className="flex items-center gap-2 text-sm text-gray-600">
+          <span>1</span>
+          <select
+            name="densityUnit"
+            value={formData.densityUnit}
+            onChange={onText}
+            className="px-2 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
+          >
+            {VOLUME_UNITS.map((u) => (
+              <option key={u} value={u}>{u}</option>
+            ))}
+          </select>
+          <span>weighs</span>
+          <div className="relative w-28">
+            <DecimalInput
+              value={formData.densityGrams}
+              onChange={(val) => onNum('densityGrams', val)}
+              placeholder="e.g., 244"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent pr-7"
+            />
+            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">g</span>
+          </div>
+        </div>
+        <p className="text-xs text-gray-500 mt-1">
+          Lets you log it by weight or by volume, e.g. 300&nbsp;g of milk or 3/4&nbsp;cup of cereal.
+          Labels often give both (“3/4 cup (28g)”).
+        </p>
+      </div>
+    )}
 
     {/* Nutrition Facts */}
     <div className="bg-gray-50 rounded-xl border border-gray-200 p-4">

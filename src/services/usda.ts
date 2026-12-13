@@ -1,6 +1,8 @@
 import { IngredientFormData, baseUnits } from '../utils/ingredientForm';
+import { parseVolumeMeasure, UNITS } from '../utils/units';
 
 const SEARCH_URL = 'https://api.nal.usda.gov/fdc/v1/foods/search';
+const FOOD_URL = 'https://api.nal.usda.gov/fdc/v1/food';
 
 export class UsdaApiError extends Error {}
 
@@ -30,6 +32,8 @@ export interface UsdaFood {
   ingredients?: string;
   servingSize?: number;
   servingSizeUnit?: string;
+  /** Branded foods only, e.g. "3/4 cup" or "1 cup (240 mL)". */
+  householdServingFullText?: string;
   foodNutrients: UsdaFoodNutrient[];
 }
 
@@ -109,5 +113,56 @@ export function mapUsdaFoodToFormData(food: UsdaFood): IngredientFormData {
     sugar_g: perUnit(food, (name) => isSugar(name)),
     fiber_g: perUnit(food, (name) => isFiber(name)),
     labelIngredients: food.ingredients || '',
+    ...brandedDensity(food),
   };
+}
+
+// ── Weight ↔ volume ──────────────────────────────────────────────────────────
+
+type Density = Pick<IngredientFormData, 'densityGrams' | 'densityUnit'>;
+const NO_DENSITY: Density = { densityGrams: 0, densityUnit: 'cup' };
+const round1 = (n: number) => Math.round(n * 10) / 10;
+
+/** Branded label: a gram serving size + household text like "3/4 cup" gives the density directly. */
+function brandedDensity(food: UsdaFood): Density {
+  const unit = (food.servingSizeUnit ?? '').toLowerCase();
+  if (!food.servingSize || unit !== 'g' || !food.householdServingFullText) return NO_DENSITY;
+  const measure = parseVolumeMeasure(food.householdServingFullText);
+  if (!measure) return NO_DENSITY;
+  return { densityGrams: round1(food.servingSize / measure.amount), densityUnit: measure.unit };
+}
+
+interface UsdaPortion {
+  amount?: number;
+  gramWeight?: number;
+  modifier?: string;
+  portionDescription?: string;
+  measureUnit?: { name?: string; abbreviation?: string };
+}
+
+/**
+ * Generic foods (Foundation / SR Legacy) only list household portions on the
+ * per-food endpoint, e.g. { amount: 1, modifier: "cup", gramWeight: 244 }.
+ * Best-effort: returns no density on any failure.
+ */
+export async function fetchUsdaDensity(fdcId: number): Promise<Density> {
+  try {
+    const res = await fetch(`${FOOD_URL}/${fdcId}?api_key=${encodeURIComponent(getApiKey())}`);
+    if (!res.ok) return NO_DENSITY;
+    const data = (await res.json()) as { foodPortions?: UsdaPortion[] };
+    for (const p of data.foodPortions ?? []) {
+      if (!p.gramWeight) continue;
+      const unitName = p.measureUnit?.name && p.measureUnit.name !== 'undetermined' ? p.measureUnit.name : '';
+      const text = [unitName, p.modifier, p.portionDescription].filter(Boolean).join(' ');
+      const measure = parseVolumeMeasure(text);
+      if (!measure) continue;
+      const amount = (p.amount && p.amount > 0 ? p.amount : 1) * measure.amount;
+      // Normalise to a cup where possible — easiest to sanity-check in the form.
+      const gramsPerMl = p.gramWeight / (amount * UNITS[measure.unit].factor);
+      return { densityGrams: round1(gramsPerMl * UNITS.cup.factor), densityUnit: 'cup' };
+    }
+  } catch {
+    // ignore — density is optional
+  }
+  return NO_DENSITY;
 }

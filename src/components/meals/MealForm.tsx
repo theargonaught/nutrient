@@ -17,6 +17,14 @@ import {
 } from '../../hooks/useMeals';
 import { MacroSummary } from './MacroSummary';
 import { AddIngredientModal } from '../AddIngredientModal';
+import { AmountControl } from '../AmountControl';
+import {
+  AmountUnit,
+  defaultAmount,
+  defaultUnit,
+  resolveUnit,
+  toBase,
+} from '../../utils/units';
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
@@ -33,29 +41,11 @@ interface Props {
 type AddStep =
   | { type: 'idle' }
   | { type: 'search' }
-  | { type: 'quantity'; ingredient: Ingredient; qty: string };
+  | { type: 'quantity'; ingredient: Ingredient; quantity: number; unit: AmountUnit };
 
 // Stable incrementing key (client-side only)
 let _counter = 0;
 const nextId = () => `entry-${++_counter}`;
-
-/** Convert a raw quantity (in baseUnits) to a display value for the given ingredient. */
-function toDisplay(rawQty: number, ingredient: Ingredient): number {
-  const ss = ingredient.servingSize;
-  return ss && ss > 0 ? rawQty / ss : rawQty;
-}
-
-/** Convert a display value (servings or raw) back to raw baseUnits. */
-function toRaw(displayQty: number, ingredient: Ingredient): number {
-  const ss = ingredient.servingSize;
-  return ss && ss > 0 ? displayQty * ss : displayQty;
-}
-
-/** Unit label shown next to the quantity input. */
-function unitLabel(ingredient: Ingredient): string {
-  const ss = ingredient.servingSize;
-  return ss && ss > 0 ? 'srv' : ingredient.baseUnit;
-}
 
 // ─── Component ─────────────────────────────────────────────────────────────────
 
@@ -85,7 +75,7 @@ export const MealForm: React.FC<Props> = ({
             localId: nextId(),
             ingredient,
             quantity: mv.overrideQuantity ?? variable.defaultQuantity,
-            unit: variable.defaultUnit,
+            unit: resolveUnit(ingredient, variable.defaultUnit),
             enabled: mv.overrideEnabled ?? variable.defaultEnabled,
           },
         ];
@@ -126,13 +116,9 @@ export const MealForm: React.FC<Props> = ({
   const removeEntry = (localId: string) =>
     setEntries((prev) => prev.filter((e) => e.localId !== localId));
 
-  /** displayVal is in servings (if servingSize set) or raw units. Stored as raw units. */
-  const updateQuantity = (localId: string, displayVal: string, ingredient: Ingredient) => {
-    const dv = parseFloat(displayVal);
-    if (isNaN(dv) || dv < 0) return;
-    const rawQty = toRaw(dv, ingredient);
+  const updateAmount = (localId: string, quantity: number, unit: AmountUnit) => {
     setEntries((prev) =>
-      prev.map((e) => (e.localId === localId ? { ...e, quantity: rawQty } : e)),
+      prev.map((e) => (e.localId === localId ? { ...e, quantity, unit } : e)),
     );
   };
 
@@ -146,9 +132,13 @@ export const MealForm: React.FC<Props> = ({
   // ── Add-ingredient flow ──
 
   const handleSelectIngredient = (ingredient: Ingredient) => {
-    // Default to 1 serving if servingSize is set, otherwise 100 raw units
-    const defaultQty = ingredient.servingSize ? '1' : '100';
-    setAddStep({ type: 'quantity', ingredient, qty: defaultQty });
+    const unit = defaultUnit(ingredient);
+    setAddStep({
+      type: 'quantity',
+      ingredient,
+      unit,
+      quantity: toBase(ingredient, defaultAmount(unit), unit),
+    });
     setSearchQuery('');
   };
 
@@ -159,19 +149,17 @@ export const MealForm: React.FC<Props> = ({
 
   const handleConfirmQuantity = () => {
     if (addStep.type !== 'quantity') return;
-    const displayQty = parseFloat(addStep.qty);
-    if (isNaN(displayQty) || displayQty <= 0) {
-      toast.error('Enter a valid quantity greater than 0');
+    if (!(addStep.quantity > 0)) {
+      toast.error('Enter an amount greater than 0');
       return;
     }
-    const rawQty = toRaw(displayQty, addStep.ingredient);
     setEntries((prev) => [
       ...prev,
       {
         localId: nextId(),
         ingredient: addStep.ingredient,
-        quantity: rawQty,
-        unit: addStep.ingredient.baseUnit,
+        quantity: addStep.quantity,
+        unit: addStep.unit,
         enabled: true,
       },
     ]);
@@ -320,11 +308,8 @@ export const MealForm: React.FC<Props> = ({
   // ════════════════════════════════════════════════════════════════════════════
 
   if (addStep.type === 'quantity') {
-    const { ingredient, qty } = addStep;
-    const isServingMode = !!(ingredient.servingSize && ingredient.servingSize > 0);
-    const displayQty = parseFloat(qty) || 0;
-    const rawQty = toRaw(displayQty, ingredient);
-    const previewNutrition = calcIngredientNutrition(ingredient, rawQty);
+    const { ingredient, quantity, unit } = addStep;
+    const previewNutrition = calcIngredientNutrition(ingredient, quantity);
 
     return (
       <div className="max-w-2xl mx-auto px-4 py-8">
@@ -344,32 +329,22 @@ export const MealForm: React.FC<Props> = ({
             </p>
           )}
 
-          {/* Quantity input */}
           <div className="mt-4 mb-6">
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              {isServingMode ? 'Servings' : `Quantity (${ingredient.baseUnit})`}
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Usual amount
             </label>
-            <input
+            <AmountControl
+              ingredient={ingredient}
+              quantity={quantity}
+              unit={unit}
+              onChange={(q, u) => setAddStep({ ...addStep, quantity: q, unit: u })}
+              onEnter={handleConfirmQuantity}
               autoFocus
-              type="number"
-              value={qty}
-              onChange={(e) =>
-                setAddStep({ ...addStep, qty: e.target.value })
-              }
-              onKeyDown={(e) => e.key === 'Enter' && handleConfirmQuantity()}
-              step={isServingMode ? '0.5' : '1'}
-              min="0"
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             />
-            {isServingMode && displayQty > 0 && (
-              <p className="text-xs text-gray-400 mt-1">
-                = {Math.round(rawQty)} {ingredient.baseUnit}
-              </p>
-            )}
           </div>
 
           {/* Live nutrition preview */}
-          {rawQty > 0 && (
+          {quantity > 0 && (
             <div className="mb-6">
               <p className="text-sm text-gray-500 mb-2">Nutrition preview</p>
               <MacroSummary nutrition={previewNutrition} />
@@ -379,7 +354,7 @@ export const MealForm: React.FC<Props> = ({
           <div className="flex gap-3">
             <button
               onClick={handleConfirmQuantity}
-              disabled={!qty || parseFloat(qty) <= 0}
+              disabled={!(quantity > 0)}
               className="flex-1 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition font-medium disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Add to Meal
@@ -465,8 +440,6 @@ export const MealForm: React.FC<Props> = ({
             ) : (
               <div className="space-y-2">
                 {entries.map((entry) => {
-                  const dispQty = toDisplay(entry.quantity, entry.ingredient);
-                  const dispUnit = unitLabel(entry.ingredient);
                   const rowNutrition = calcIngredientNutrition(
                     entry.ingredient,
                     entry.quantity,
@@ -474,69 +447,77 @@ export const MealForm: React.FC<Props> = ({
                   return (
                     <div
                       key={entry.localId}
-                      className={`flex items-center gap-2 p-3 rounded-lg border transition ${
+                      className={`p-3 rounded-lg border transition ${
                         entry.enabled
                           ? 'border-gray-200 bg-white'
-                          : 'border-gray-100 bg-gray-50 opacity-60'
+                          : 'border-dashed border-gray-200 bg-gray-50'
                       }`}
                     >
-                      {/* Enable / disable checkbox */}
-                      <button
-                        type="button"
-                        onClick={() => toggleEnabled(entry.localId)}
-                        className={`w-5 h-5 rounded border-2 flex-shrink-0 flex items-center justify-center transition ${
-                          entry.enabled
-                            ? 'border-blue-500 bg-blue-500 text-white'
-                            : 'border-gray-300 bg-white'
-                        }`}
-                        title={entry.enabled ? 'Disable' : 'Enable'}
-                      >
-                        {entry.enabled && <Check className="w-3 h-3" />}
-                      </button>
-
-                      {/* Name + cal preview */}
-                      <div className="flex-1 min-w-0">
-                        <p className="font-medium text-gray-900 text-sm truncate">
-                          {entry.ingredient.name}
-                        </p>
-                        <p className="text-xs text-gray-400">
-                          {Math.round(rowNutrition.calories)} cal · P{' '}
-                          {Math.round(rowNutrition.protein_g)}g · C{' '}
-                          {Math.round(rowNutrition.carbohydrates_g)}g · F{' '}
-                          {Math.round(rowNutrition.fat_g)}g
-                        </p>
-                      </div>
-
-                      {/* Quantity input */}
-                      <div className="flex items-center gap-1 flex-shrink-0">
-                        <input
-                          type="number"
-                          value={dispQty}
-                          onChange={(e) =>
-                            updateQuantity(entry.localId, e.target.value, entry.ingredient)
+                      <div className="flex items-center gap-2 mb-2">
+                        {/* Included-by-default checkbox */}
+                        <button
+                          type="button"
+                          onClick={() => toggleEnabled(entry.localId)}
+                          className={`w-5 h-5 rounded border-2 flex-shrink-0 flex items-center justify-center transition ${
+                            entry.enabled
+                              ? 'border-blue-500 bg-blue-500 text-white'
+                              : 'border-gray-300 bg-white'
+                          }`}
+                          title={
+                            entry.enabled
+                              ? 'Included by default — click to make it an optional add-in'
+                              : 'Optional add-in — click to include by default'
                           }
-                          step={entry.ingredient.servingSize ? '0.5' : '1'}
-                          min="0"
-                          className="w-20 px-2 py-1 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-transparent text-right"
-                        />
-                        <span className="text-sm text-gray-500 w-10 text-left">
-                          {dispUnit}
-                        </span>
+                        >
+                          {entry.enabled && <Check className="w-3 h-3" />}
+                        </button>
+
+                        <div className="flex-1 min-w-0">
+                          <p className="font-medium text-gray-900 text-sm truncate">
+                            {entry.ingredient.name}
+                            {!entry.enabled && (
+                              <span className="ml-2 text-xs font-normal text-gray-400">
+                                optional
+                              </span>
+                            )}
+                          </p>
+                          <p className="text-xs text-gray-400">
+                            {Math.round(rowNutrition.calories)} cal · P{' '}
+                            {Math.round(rowNutrition.protein_g)}g · C{' '}
+                            {Math.round(rowNutrition.carbohydrates_g)}g · F{' '}
+                            {Math.round(rowNutrition.fat_g)}g
+                          </p>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => removeEntry(entry.localId)}
+                          className="text-red-400 hover:text-red-600 transition flex-shrink-0 p-1"
+                          title="Remove"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
                       </div>
 
-                      {/* Remove */}
-                      <button
-                        type="button"
-                        onClick={() => removeEntry(entry.localId)}
-                        className="text-red-400 hover:text-red-600 transition flex-shrink-0 p-1"
-                        title="Remove"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      <div className="pl-7">
+                        <AmountControl
+                          ingredient={entry.ingredient}
+                          quantity={entry.quantity}
+                          unit={entry.unit as AmountUnit}
+                          onChange={(q, u) => updateAmount(entry.localId, q, u)}
+                        />
+                      </div>
                     </div>
                   );
                 })}
               </div>
+            )}
+            {entries.length > 0 && (
+              <p className="text-xs text-gray-400 mt-2">
+                Checked items are included by default. Uncheck add-ins you only
+                use sometimes (sugar, decaf vs. regular…) — you'll pick them when
+                you log.
+              </p>
             )}
           </div>
 

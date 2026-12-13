@@ -21,7 +21,7 @@ export interface MealIngredientEntry {
   ingredient: Ingredient;
   /** Multiplier against ingredient.perUnit (i.e. number of baseUnits) */
   quantity: number;
-  /** Display label – always ingredient.baseUnit for now */
+  /** Unit the amount is shown/entered in (see utils/units) */
   unit: string;
   /** Whether this row counts toward the total */
   enabled: boolean;
