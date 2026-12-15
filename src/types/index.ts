@@ -30,7 +30,7 @@ export interface Ingredient {
   imageUrl: string | null;
   createdAt: Timestamp;
   updatedAt: Timestamp;
-  source: 'manual' | 'ai_scan' | 'usda';
+  source: 'manual' | 'usda';
 }
 
 export interface Variable {
@@ -131,16 +131,6 @@ export interface Tracker {
   sortOrder: number;
   createdAt: Timestamp;
   updatedAt: Timestamp;
-}
-
-// API Label Scan Response
-export interface LabelScanResult {
-  name: string;
-  brand: string | null;
-  baseUnit: string;
-  servingSize?: number;
-  perUnit: Nutrition;
-  labelIngredients: string | null;
 }
 
 // UI State

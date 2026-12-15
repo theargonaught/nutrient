@@ -1,0 +1,91 @@
+# Changelog
+
+All notable changes to Nutrient are recorded here.
+Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The project has no version numbers, so entries are dated (YYYY-MM-DD), newest first. Each date is when the change went live, or when it was committed if it was never deployed separately.
+
+Items marked **(inferred)** were reconstructed from file dates, build backups or commit wording and not confirmed by a deploy record.
+
+## [Unreleased]
+
+### Added
+- `CHANGELOG.md`, `HANDOFF.md` and `CLAUDE.md` to keep a running record of the project and hand work between sessions.
+
+### Changed
+- README rewritten to describe the current app, including USDA FoodData Central as a data source.
+- GETTING_STARTED rewritten for the current setup (USDA key, no public sign-up, deploy command).
+- BUILD_SUMMARY marked as a historical document.
+
+### Removed
+- **AI label scanner,** which was never built beyond its cost-warning popup. Removed the `ApiWarningModal` and its `hasSeenApiWarning` store flag, the `LabelScanResult` type, the `ai_scan` ingredient source, `VITE_ANTHROPIC_API_KEY` from `.env.example`, `api.anthropic.com` from the CSP `connect-src`, and the `@anthropic-ai/sdk` dependency.
+- Links to the missing `NUTRIENT_SPEC.md` and `FIREBASE_SETUP.md`.
+
+## 2026-12-13
+
+Deployed to https://nutrient-2026.web.app (commit `ffffcc3`).
+
+### Added
+- **Any measuring unit for an ingredient:** g, oz, lb, kg, ml, l, tsp, tbsp, fl oz, cup, piece and serving, converted to the ingredient's base unit (`src/utils/units.ts`).
+- **Weight ↔ volume conversion:** an optional "1 cup weighs X g" field on ingredients, stored as `gramsPerMl`. It lets you log e.g. 300 g of milk or 3/4 cup of cereal.
+- **Automatic weights from USDA:** picking a USDA food fills in the weight of a cup from the label's household serving (branded foods) or from USDA portion data (generic foods).
+- **`AmountControl`:** an amount box that accepts fractions (`3/4`, `1 1/2`, `½`), a unit picker and a slider. Used in the meal editor and both logging flows.
+- **Optional add-ins on meal cards:** unchecked ingredients show as one-tap "+ Sugar" buttons when logging.
+- **Adding ingredients while logging a meal:** any library ingredient can be added on the spot, with an option to save it to the card as an add-in (`IngredientPicker`).
+- `oz` as a base unit for ingredients.
+
+### Changed
+- Logs store the unit you measured in plus an `amount`. The day log, meal cards and CSV export show "3/4 cup" instead of the raw base-unit quantity.
+- Logging a single ingredient uses an amount and unit instead of "% of serving".
+
+## 2026-08-19
+
+Deployed (Firebase Hosting release time 2026-08-19 08:41). The code was committed later, on 2026-12-11, as `ab28aab`.
+
+### Added
+- **USDA FoodData Central search** when adding ingredients (`VITE_USDA_API_KEY`; CSP allows `api.nal.usda.gov`).
+- **Dashboard date range picker** driving the tracker cards and weight chart.
+- **`AddIngredientModal`:** create an ingredient without leaving the meal or log flow.
+- **`DecimalInput`:** number entry that doesn't clobber partial input like "0.".
+
+### Changed
+- The add and edit ingredient forms share `IngredientFormFields` and `utils/ingredientForm.ts`.
+- Updates to the meal and logging flows (`LogMealFlow`, `MealForm`, `useMeals`, `useTrackers`) **(inferred: the details weren't recorded)**.
+
+## 2026-07-31
+
+Committed `a6db587` → `84ac0d5`. Deployed the same day **(inferred)**: the commit messages describe deploys failing and being fixed.
+
+### Added
+- **Custom nutrients on ingredients** (e.g. caffeine), stored in a shared `NutrientDef` registry and selectable as dashboard tracker metrics.
+- Hosting security headers in `firebase.json` (CSP, HSTS and others).
+- `storage.rules`, locked to the owner's account. It is not deployed (see Removed).
+- Dashboard, log, meals, data/export and settings screens committed. They were already live on 2026-06-04 **(inferred)**.
+
+### Changed
+- Renamed the app from "Nourish" to "Nutrient" across the UI, docs and package metadata.
+- `firestore.rules` locked to the single owner account.
+- CSP `script-src` allows `'unsafe-inline'` plus google.com/gstatic.com, which Firebase Auth's built-in reCAPTCHA needs.
+
+### Fixed
+- Strict CSP violation from Vite's inline module-preload script (`modulePreload` disabled).
+
+### Removed
+- Hardcoded demo credentials and public sign-up from the login screen.
+- The Storage deploy target from `firebase.json`, because Firebase Storage isn't provisioned on the project and the deploy was failing.
+
+## 2026-06-04
+
+Live deploy, as "Nourish" **(inferred)** from `backups/dist-live-2026-06-04`. The backup bundle's title is "Nourish", and it contains meal templates, the log, the dashboard with trackers, the ingredient library and weight logging.
+
+### Added
+- Meal templates, meal and ingredient logging, weight logging, a dashboard with configurable trackers and a weight chart, and CSV/TSV export **(inferred)**.
+
+## 2026-05-26
+
+Initial commit (`a2607c6`, `fe15ac8`).
+
+### Added
+- React + Vite + Tailwind + Zustand + Firebase scaffold.
+- Email/password sign-in with Firebase Auth.
+- Ingredient library: add, edit and delete ingredients with per-unit nutrition (`useIngredients`).
+- A one-time cost warning modal for the planned AI label scanner. The scanner itself was never built.
+- A 7-tab navigation bar and placeholder screens.

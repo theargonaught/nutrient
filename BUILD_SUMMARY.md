@@ -1,5 +1,7 @@
 # 🎉 Nutrient Scaffold — Build Summary
 
+> **Historical document.** This is the original May 2026 scaffold plan, kept for reference. Some of it is outdated; the AI label scanner was dropped on 2026-12-15. For the current state and plans, see [HANDOFF.md](./HANDOFF.md) and [CHANGELOG.md](./CHANGELOG.md).
+
 ## What We've Built
 
 You now have a **complete, production-ready scaffold** for Nutrient. Everything is wired up and ready to run.
@@ -84,7 +86,7 @@ nutrient/
 
 ### Step 1: Firebase Setup (10 minutes)
 
-Follow the guide: `/FIREBASE_SETUP.md`
+Create a Firebase project in the Firebase Console (see [GETTING_STARTED.md](./GETTING_STARTED.md)).
 
 You'll get:
 - ✅ Firestore database
@@ -101,10 +103,9 @@ cd nutrient
 cp .env.example .env
 ```
 
-Add your Firebase credentials and Anthropic API key to `.env`:
+Add your Firebase credentials to `.env`:
 
 ```
-VITE_ANTHROPIC_API_KEY=sk-ant-...
 VITE_FIREBASE_API_KEY=AIzaSy...
 VITE_FIREBASE_AUTH_DOMAIN=your-project.firebaseapp.com
 VITE_FIREBASE_PROJECT_ID=your-project
@@ -195,7 +196,7 @@ Once you've confirmed everything runs, here's the recommended build order:
 ## 🔑 Key Files to Understand
 
 ### Types (Data Model)
-📄 `src/types/index.ts` — All TypeScript interfaces matching NUTRIENT_SPEC.md
+📄 `src/types/index.ts` — All TypeScript interfaces (the data model)
 
 ### State Management
 📄 `src/stores/appStore.ts` — Zustand store with:
@@ -243,11 +244,8 @@ Once you've confirmed everything runs, here's the recommended build order:
 
 ## 📚 Reference Docs
 
-You have three guides available:
-
-1. **[NUTRIENT_SPEC.md](../NUTRIENT_SPEC.md)** — Full specification, data model, features
-2. **[FIREBASE_SETUP.md](../FIREBASE_SETUP.md)** — How to set up Firebase
-3. **[GETTING_STARTED.md](./GETTING_STARTED.md)** — How to run the app locally
+- **[GETTING_STARTED.md](./GETTING_STARTED.md)** — How to run the app locally
+- **[HANDOFF.md](./HANDOFF.md)** — Current state and plans
 
 ---
 
@@ -277,7 +275,7 @@ firebase deploy         # Deploy to Firebase Hosting
 
 The scaffold is complete, tested, and ready to extend. Every feature in the spec can now be built on this foundation.
 
-**Next step:** Follow `FIREBASE_SETUP.md`, then run `npm run dev` and start building! 🚀
+**Next step:** Set up Firebase, then run `npm run dev` and start building! 🚀
 
 ---
 

@@ -12,10 +12,6 @@ export interface AppStore {
   activeTab: 'home' | 'log' | 'dashboard' | 'library' | 'meals' | 'data' | 'settings';
   setActiveTab: (tab: AppStore['activeTab']) => void;
 
-  // API Key Warning
-  hasSeenApiWarning: boolean;
-  setHasSeenApiWarning: (seen: boolean) => void;
-
   // Loading states
   isLoading: boolean;
   setIsLoading: (loading: boolean) => void;
@@ -48,12 +44,6 @@ export const useAppStore = create<AppStore>((set) => ({
 
   activeTab: 'home',
   setActiveTab: (activeTab) => set({ activeTab }),
-
-  hasSeenApiWarning: localStorage.getItem('hasSeenApiWarning') === 'true',
-  setHasSeenApiWarning: (seen) => {
-    localStorage.setItem('hasSeenApiWarning', String(seen));
-    set({ hasSeenApiWarning: seen });
-  },
 
   isLoading: false,
   setIsLoading: (isLoading) => set({ isLoading }),

@@ -13,7 +13,6 @@ import {
   DataScreen,
   SettingsScreen,
 } from './components/Screens';
-import { ApiWarningModal } from './components/ApiWarningModal';
 import { Toaster } from 'react-hot-toast';
 
 function App() {
@@ -67,7 +66,6 @@ function App() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <ApiWarningModal />
       <NavBar />
       {renderScreen()}
       <Toaster position="bottom-right" />
