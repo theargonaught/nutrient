@@ -14,7 +14,7 @@ Nutrient is a private, single-user nutrition and weight tracker for Nate. You bu
 
 ## Current state
 
-**Live:** https://nutrient-2026.web.app (Firebase Hosting, project `nutrient-2026`). Last deploy 2026-12-13, commit `ffffcc3`. Changes committed since then are **not deployed yet** (see CHANGELOG `[Unreleased]`); deploying them also drops `api.anthropic.com` from the live CSP.
+**Live:** https://nutrient-2026.web.app (Firebase Hosting, project `nutrient-2026`). Last deploy 2026-12-15, commit `1e32a91` (scanner removal). **Offline mode is committed but not deployed yet** (see CHANGELOG `[Unreleased]`).
 
 **What works:**
 - Sign-in with email and password, locked to one account. The account's email is set in `firestore.rules`.
@@ -23,20 +23,23 @@ Nutrient is a private, single-user nutrition and weight tracker for Nate. You bu
 - **Logging:** meals and single ingredients, entered in any unit with fractions or a slider. Add-ins are one tap, and ingredients can be added on the fly while logging a meal. Weight logging is in lbs or kg.
 - **Dashboard:** configurable trackers (built-in and custom nutrients), a date range picker and a weight chart.
 - **Data:** CSV/TSV export of logs.
+- **Offline (committed, not yet deployed):** the app opens with no connection, data is cached on the device, and changes sync on reconnect. It's installable as an app.
 
 **Gap to the goal:** the current meal templates are really recipes (ingredients only). There's no "recipe" naming yet, and a meal can't be built from recipes plus ingredients.
 
-**Not built:** offline mode, installing as an app, CSV import, barcode scanning.
+**Not built:** CSV import, barcode scanning.
 
 ## In progress
 
-Nothing. Nate confirmed nothing is being worked on outside these sessions (2026-12-15).
+**Offline mode (Next up #1):** built, committed and tested in a local browser, but not deployed. Remaining:
+- Deploy, then Nate verifies on his phone while signed in: install it (Chrome: menu → Install app; iPhone Safari: Share → Add to Home Screen), turn on airplane mode, open it, log something, then reconnect and check it synced.
+- Claude can't test the signed-in offline path; it needs Nate's login.
 
 ## Next up
 
 In Nate's order:
 
-1. **Offline mode:** Firestore offline persistence plus an installable PWA (web manifest + service worker).
+1. **Offline mode:** built (see In progress); deploy and verify on a phone.
 2. **CSV import.**
 3. ~~**Docs refresh.**~~ Done 2026-12-15: README and GETTING_STARTED rewritten, BUILD_SUMMARY marked historical.
 4. **Cup weights:** fill in "1 cup weighs X g" on existing ingredients (milk, cereals, etc.). This is data entry in the app. Also re-save older meal cards so their amounts show in friendly units.
@@ -64,8 +67,11 @@ In Nate's order:
 - **Pushing.** It works over HTTPS via Git Credential Manager. The SSH key isn't registered with GitHub. A stale `core.sshCommand` from a sandboxed session was removed from `.git/config` on 2026-12-11.
 - **`.firebaserc` is gitignored.** Always pass `--project nutrient-2026` to the Firebase CLI.
 - **Firebase Storage isn't provisioned.** `storage.rules` exists but is intentionally left out of `firebase.json`; adding it back breaks deploys until Storage is enabled. Nothing needs Storage now that the scanner is gone.
-- **CSP lives in `firebase.json`.** Any new external API must be added to `connect-src` or the browser blocks it in production only (dev isn't affected). Offline mode's service worker may need `worker-src` / `manifest-src` too.
-- **Browser caching.** `index.html` is cached for up to an hour after a deploy, so hard-refresh to see changes. A service worker will change this; plan an update prompt.
+- **CSP lives in `firebase.json`.** Any new external API must be added to `connect-src` or the browser blocks it in production only (dev isn't affected). The service worker and manifest are same-origin, so they're covered by the existing `'self'` rules.
+- **Service worker (`public/sw.js`, production builds only).** Page loads are network-first with revalidation, so deploys appear on the next load while online. Bump `VERSION` in `sw.js` only when the caching logic changes. When debugging stale-code problems, check DevTools → Application → Service workers. It isn't registered in `npm run dev`.
+- **Writes don't wait for the server.** Use `syncWrite(...)` / `newDocRef(...)` from `src/utils/firestoreWrite.ts` for new writes, and never `await` a Firestore write in UI code, or it hangs offline. Server-side failures (e.g. rules) only appear later, as an error toast.
+- **Offline cache vs "empty" data.** A snapshot can come from an empty offline cache. Before acting on "there's no data" (like seeding defaults), check `snap.metadata.fromCache` (see `useTrackers.serverConfirmed`).
+- **Browser testing on Windows.** Headless Chrome service workers silently fail to register if the `--user-data-dir` path is long (260-character path limit). Put test profiles in a short temp path.
 - **Weight ↔ volume needs data.** Units only convert between weight and volume if the ingredient has the "1 cup weighs" value. Otherwise the unit picker only offers same-kind units.
 - **Logs before 2026-12-13** have no `amount` field. Their `quantity` is in the ingredient's base unit, and the display code handles both.
 - **Internal names.** Meal templates are stored in Firestore as `meals` plus `variables` (one per ingredient row). A UI rename to "recipe" doesn't need to rename the collections.
@@ -86,6 +92,11 @@ npx firebase deploy --only hosting --project nutrient-2026
 To confirm a deploy, compare the `assets/index-*.js` name in the live page with the one in `dist/assets/`.
 
 ## Session log
+
+### 2026-12-15 (c)
+- **Done:** deployed the scanner removal (`1e32a91`). Built offline mode: Firestore persistent cache (multi-tab), every write made non-blocking via `syncWrite`, a hand-written service worker, a manifest and new leaf icons, an offline banner, and an offline message for USDA search. Fixed a possible duplicate-tracker seed from an empty offline cache. Tested in headless Chrome against the production build: installable with no manifest errors, assets cached, and the app loads with the server down and the browser offline.
+- **Decided:** a hand-written service worker instead of `vite-plugin-pwa` (no new dependency; Vite 8 compatibility unknown). The Firestore collections are unchanged.
+- **Left off:** committed and pushed, **not deployed**. Next: deploy, then Nate tests signed-in offline on his phone. After that, CSV import.
 
 ### 2026-12-15 (b)
 - **Done:** recorded Nate's answers (goal, priorities, decisions). Removed the AI label scanner completely: the `ApiWarningModal`, its store flag, `LabelScanResult`, the `ai_scan` source, `VITE_ANTHROPIC_API_KEY`, `api.anthropic.com` from the CSP, and the `@anthropic-ai/sdk` dependency. Rewrote README and GETTING_STARTED, marked BUILD_SUMMARY historical, removed dead spec links. Committed to `main`.

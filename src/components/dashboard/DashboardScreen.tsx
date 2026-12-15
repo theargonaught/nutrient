@@ -25,6 +25,7 @@ export const DashboardScreen: React.FC = () => {
   const {
     trackers,
     isLoading: trackersLoading,
+    serverConfirmed: trackersConfirmed,
     seedDefaults,
     addTracker,
     updateTracker,
@@ -37,11 +38,11 @@ export const DashboardScreen: React.FC = () => {
   // ── Seed default trackers exactly once (first visit) ──────────────────────
   const seededRef = useRef(false);
   useEffect(() => {
-    if (!trackersLoading && trackers.length === 0 && !seededRef.current) {
+    if (trackersConfirmed && trackers.length === 0 && !seededRef.current) {
       seededRef.current = true;
       seedDefaults();
     }
-  }, [trackersLoading, trackers.length, seedDefaults]);
+  }, [trackersConfirmed, trackers.length, seedDefaults]);
 
   // ── Logs within the selected date range ────────────────────────────────────
   const rangeLogs = useMemo(

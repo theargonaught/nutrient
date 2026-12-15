@@ -8,6 +8,7 @@ import {
   Timestamp as FsTimestamp,
 } from 'firebase/firestore';
 import { db } from '../config/firebase';
+import { syncWrite } from '../utils/firestoreWrite';
 import { Meal, Variable, MealVariable, Ingredient, Nutrition } from '../types';
 import { zeroNutrition } from '../utils/nutrients';
 import toast from 'react-hot-toast';
@@ -138,7 +139,7 @@ export const useMeals = () => {
         updatedAt: now,
       });
 
-      await batch.commit();
+      syncWrite(batch.commit(), `"${trimmedName}"`);
       toast.success(`"${trimmedName}" created!`);
 
       return {
@@ -193,7 +194,7 @@ export const useMeals = () => {
         updatedAt: now,
       });
 
-      await batch.commit();
+      syncWrite(batch.commit(), `"${name.trim()}" update`);
       toast.success(`"${name.trim()}" updated!`);
     },
     [],
@@ -208,7 +209,7 @@ export const useMeals = () => {
       batch.delete(doc(db, 'variables', mv.variableId));
     }
     batch.delete(doc(db, 'meals', meal.id));
-    await batch.commit();
+    syncWrite(batch.commit(), `Deleting "${meal.name}"`);
     toast.success(`"${meal.name}" deleted`);
   }, []);
 

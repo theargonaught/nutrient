@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   collection,
-  addDoc,
+  setDoc,
   deleteDoc,
   doc,
   query,
@@ -10,6 +10,7 @@ import {
   Timestamp as FsTimestamp,
 } from 'firebase/firestore';
 import { db } from '../config/firebase';
+import { newDocRef, syncWrite } from '../utils/firestoreWrite';
 import { Log, Meal, Variable, Ingredient, LogItem, Nutrition } from '../types';
 import { calcIngredientNutrition, sumNutrition } from './useMeals';
 import { fromBase } from '../utils/units';
@@ -126,7 +127,8 @@ export const useLog = () => {
       );
 
       const now = FsTimestamp.now();
-      const ref = await addDoc(collection(db, 'logs'), {
+      const ref = newDocRef('logs');
+      syncWrite(setDoc(ref, {
         type: 'meal',
         mealId: meal.id,
         mealName: meal.name,
@@ -135,7 +137,7 @@ export const useLog = () => {
         timestamp: FsTimestamp.fromDate(timestamp),
         notes: null,
         createdAt: now,
-      });
+      }), 'Log entry');
 
       toast.success(`"${meal.name}" logged!`);
       return ref.id;
@@ -155,7 +157,8 @@ export const useLog = () => {
       const nutrition = calcIngredientNutrition(ingredient, quantity);
       const now = FsTimestamp.now();
 
-      const ref = await addDoc(collection(db, 'logs'), {
+      const ref = newDocRef('logs');
+      syncWrite(setDoc(ref, {
         type: 'ingredient',
         ingredientId: ingredient.id,
         ingredientName: ingredient.name,
@@ -166,7 +169,7 @@ export const useLog = () => {
         timestamp: FsTimestamp.fromDate(timestamp),
         notes: null,
         createdAt: now,
-      });
+      }), 'Log entry');
 
       toast.success(`"${ingredient.name}" logged!`);
       return ref.id;
@@ -187,14 +190,15 @@ export const useLog = () => {
       const weight_kg = unit === 'kg' ? weight : r1(weight / 2.20462);
       const now = FsTimestamp.now();
 
-      const ref = await addDoc(collection(db, 'logs'), {
+      const ref = newDocRef('logs');
+      syncWrite(setDoc(ref, {
         type: 'weight',
         weight_lbs,
         weight_kg,
         timestamp: FsTimestamp.fromDate(timestamp),
         notes: null,
         createdAt: now,
-      });
+      }), 'Log entry');
 
       toast.success('Weight logged!');
       return ref.id;
@@ -205,7 +209,7 @@ export const useLog = () => {
   // ── Delete ────────────────────────────────────────────────────────────────
 
   const deleteLog = useCallback(async (id: string): Promise<void> => {
-    await deleteDoc(doc(db, 'logs', id));
+    syncWrite(deleteDoc(doc(db, 'logs', id)), 'Removing entry');
     toast.success('Entry removed');
   }, []);
 

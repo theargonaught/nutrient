@@ -14,6 +14,7 @@ import {
   SettingsScreen,
 } from './components/Screens';
 import { Toaster } from 'react-hot-toast';
+import { OfflineBanner } from './components/OfflineBanner';
 
 function App() {
   const { user, setUser, activeTab } = useAppStore();
@@ -67,6 +68,7 @@ function App() {
   return (
     <div className="min-h-screen bg-gray-50">
       <NavBar />
+      <OfflineBanner />
       {renderScreen()}
       <Toaster position="bottom-right" />
     </div>

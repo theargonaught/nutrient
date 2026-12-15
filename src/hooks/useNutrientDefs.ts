@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   collection,
-  addDoc,
+  setDoc,
   query,
   onSnapshot,
   Timestamp as FsTimestamp,
 } from 'firebase/firestore';
 import { db } from '../config/firebase';
+import { newDocRef, syncWrite } from '../utils/firestoreWrite';
 import { NutrientDef } from '../types';
 import { slugifyNutrientName } from '../utils/nutrients';
 
@@ -42,12 +43,11 @@ export const useNutrientDefs = () => {
       if (existing) return existing;
 
       const now = FsTimestamp.now();
-      const docRef = await addDoc(collection(db, 'nutrientDefs'), {
-        key,
-        label: label.trim(),
-        unit: unit.trim(),
-        createdAt: now,
-      });
+      const docRef = newDocRef('nutrientDefs');
+      syncWrite(
+        setDoc(docRef, { key, label: label.trim(), unit: unit.trim(), createdAt: now }),
+        `Nutrient "${label.trim()}"`,
+      );
       return { id: docRef.id, key, label: label.trim(), unit: unit.trim(), createdAt: now };
     },
     [nutrientDefs],

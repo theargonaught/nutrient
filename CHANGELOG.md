@@ -8,6 +8,28 @@ Items marked **(inferred)** were reconstructed from file dates, build backups or
 ## [Unreleased]
 
 ### Added
+- **Offline mode:** Firestore's on-device cache is on, so data loads with no connection and changes made offline are saved on the device and synced on reconnect.
+- **Installable app:** a web manifest, a leaf app icon (192/512, maskable, Apple touch icon) and a service worker (`public/sw.js`) that caches the app so it opens offline. It always checks for a fresh `index.html` when online, so new deploys show up on the next load.
+- A banner that appears while you're offline.
+- `syncWrite` / `newDocRef` helpers (`src/utils/firestoreWrite.ts`).
+
+### Changed
+- All Firestore writes apply locally and sync in the background instead of waiting for the server, so Save and Log buttons no longer hang offline. A failed sync shows an error toast.
+- Hosting headers: `/sw.js` is never cached, and `/assets/**` (content-hashed) are cached for a year.
+- USDA search shows a clear "you're offline" message instead of a generic failure.
+
+### Fixed
+- Default dashboard trackers are only created once the server confirms there are none. Before, an empty offline cache on a new device could have created duplicates.
+- The favicon pointed at a missing `/vite.svg`.
+
+### Removed
+- Unused Vite template files `public/favicon.svg` and `public/icons.svg`.
+
+## 2026-12-15
+
+Deployed (commit `1e32a91`).
+
+### Added
 - `CHANGELOG.md`, `HANDOFF.md` and `CLAUDE.md` to keep a running record of the project and hand work between sessions.
 
 ### Changed

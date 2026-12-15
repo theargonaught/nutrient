@@ -47,6 +47,9 @@ export async function searchUsdaFoods(
 ): Promise<UsdaFood[]> {
   const trimmed = query.trim();
   if (!trimmed) return [];
+  if (!navigator.onLine) {
+    throw new UsdaApiError("You're offline. USDA search needs a connection; you can still enter nutrition by hand.");
+  }
 
   const params = new URLSearchParams({
     query: trimmed,

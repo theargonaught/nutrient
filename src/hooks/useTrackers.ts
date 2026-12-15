@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   collection,
-  addDoc,
+  setDoc,
   updateDoc,
   deleteDoc,
   doc,
@@ -9,6 +9,7 @@ import {
   Timestamp as FsTimestamp,
 } from 'firebase/firestore';
 import { db } from '../config/firebase';
+import { newDocRef, syncWrite } from '../utils/firestoreWrite';
 import { Tracker, Log, LogType, NutrientDef } from '../types';
 import toast from 'react-hot-toast';
 
@@ -115,9 +116,14 @@ export function computeTrackerValue(tracker: Tracker, rangeLogs: Log[]): number 
 export const useTrackers = () => {
   const [trackers, setTrackers] = useState<Tracker[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  /** True once the server (not just the offline cache) has confirmed the list. */
+  const [serverConfirmed, setServerConfirmed] = useState(false);
 
   useEffect(() => {
-    const unsub = onSnapshot(collection(db, 'trackers'), (snap) => {
+    // includeMetadataChanges so we hear when a cached result is confirmed by
+    // the server — needed so an empty offline cache isn't mistaken for "no
+    // trackers yet" and seeded (which would duplicate them after sync).
+    const unsub = onSnapshot(collection(db, 'trackers'), { includeMetadataChanges: true }, (snap) => {
       const list = snap.docs.map((d) => ({
         id: d.id,
         ...d.data(),
@@ -125,6 +131,7 @@ export const useTrackers = () => {
       list.sort((a, b) => a.sortOrder - b.sortOrder);
       setTrackers(list);
       setIsLoading(false);
+      if (!snap.metadata.fromCache) setServerConfirmed(true);
     });
     return unsub;
   }, []);
@@ -133,22 +140,14 @@ export const useTrackers = () => {
   const seedDefaults = useCallback(async () => {
     const now = FsTimestamp.now();
     for (const data of DEFAULT_TRACKERS) {
-      await addDoc(collection(db, 'trackers'), {
-        ...data,
-        createdAt: now,
-        updatedAt: now,
-      });
+      syncWrite(setDoc(newDocRef('trackers'), { ...data, createdAt: now, updatedAt: now }), 'Default tracker');
     }
   }, []);
 
   const addTracker = useCallback(
     async (data: Omit<Tracker, 'id' | 'createdAt' | 'updatedAt'>) => {
       const now = FsTimestamp.now();
-      await addDoc(collection(db, 'trackers'), {
-        ...data,
-        createdAt: now,
-        updatedAt: now,
-      });
+      syncWrite(setDoc(newDocRef('trackers'), { ...data, createdAt: now, updatedAt: now }), 'Tracker');
       toast.success('Tracker added!');
     },
     [],
@@ -156,23 +155,24 @@ export const useTrackers = () => {
 
   const updateTracker = useCallback(
     async (id: string, data: Partial<Omit<Tracker, 'id' | 'createdAt'>>) => {
-      await updateDoc(doc(db, 'trackers', id), {
-        ...data,
-        updatedAt: FsTimestamp.now(),
-      });
+      syncWrite(
+        updateDoc(doc(db, 'trackers', id), { ...data, updatedAt: FsTimestamp.now() }),
+        'Tracker update',
+      );
       toast.success('Tracker updated!');
     },
     [],
   );
 
   const deleteTracker = useCallback(async (id: string) => {
-    await deleteDoc(doc(db, 'trackers', id));
+    syncWrite(deleteDoc(doc(db, 'trackers', id)), 'Removing tracker');
     toast.success('Tracker removed');
   }, []);
 
   return {
     trackers,
     isLoading,
+    serverConfirmed,
     seedDefaults,
     addTracker,
     updateTracker,
