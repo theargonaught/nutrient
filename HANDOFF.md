@@ -2,7 +2,7 @@
 
 Read this first. It's the running record of where the project stands. Update it at the end of every session; see `CLAUDE.md`. Finished changes are listed in [CHANGELOG.md](./CHANGELOG.md).
 
-_Last updated: 2026-12-15_
+_Last updated: 2026-12-16_
 
 ## Project goal
 
@@ -14,7 +14,7 @@ Nutrient is a private, single-user nutrition and weight tracker for Nate. You bu
 
 ## Current state
 
-**Live:** https://nutrient-2026.web.app (Firebase Hosting, project `nutrient-2026`). Last deploy 2026-12-15, commit `1e32a91` (scanner removal). **Offline mode is committed but not deployed yet** (see CHANGELOG `[Unreleased]`).
+**Live:** https://nutrient-2026.web.app (Firebase Hosting, project `nutrient-2026`). Last deploy 2026-12-16, commit `f7c6d47` (offline mode).
 
 **What works:**
 - Sign-in with email and password, locked to one account. The account's email is set in `firestore.rules`.
@@ -23,7 +23,7 @@ Nutrient is a private, single-user nutrition and weight tracker for Nate. You bu
 - **Logging:** meals and single ingredients, entered in any unit with fractions or a slider. Add-ins are one tap, and ingredients can be added on the fly while logging a meal. Weight logging is in lbs or kg.
 - **Dashboard:** configurable trackers (built-in and custom nutrients), a date range picker and a weight chart.
 - **Data:** CSV/TSV export of logs.
-- **Offline (committed, not yet deployed):** the app opens with no connection, data is cached on the device, and changes sync on reconnect. It's installable as an app.
+- **Offline:** the app opens with no connection, data is cached on the device, and changes sync on reconnect. It's installable as an app.
 
 **Gap to the goal:** the current meal templates are really recipes (ingredients only). There's no "recipe" naming yet, and a meal can't be built from recipes plus ingredients.
 
@@ -31,15 +31,15 @@ Nutrient is a private, single-user nutrition and weight tracker for Nate. You bu
 
 ## In progress
 
-**Offline mode (Next up #1):** built, committed and tested in a local browser, but not deployed. Remaining:
-- Deploy, then Nate verifies on his phone while signed in: install it (Chrome: menu → Install app; iPhone Safari: Share → Add to Home Screen), turn on airplane mode, open it, log something, then reconnect and check it synced.
+**Offline mode (Next up #1):** deployed 2026-12-16. Checked on the live site in headless Chrome: the service worker takes control, the app is installable, there are no CSP errors and it loads offline. Remaining:
+- Nate verifies on his phone while signed in: install it (Chrome: menu → Install app; iPhone Safari: Share → Add to Home Screen), turn on airplane mode, open it, log something, then reconnect and check it synced.
 - Claude can't test the signed-in offline path; it needs Nate's login.
 
 ## Next up
 
 In Nate's order:
 
-1. **Offline mode:** built (see In progress); deploy and verify on a phone.
+1. **Offline mode:** deployed; waiting on Nate's on-phone check (see In progress).
 2. **CSV import.**
 3. ~~**Docs refresh.**~~ Done 2026-12-15: README and GETTING_STARTED rewritten, BUILD_SUMMARY marked historical.
 4. **Cup weights:** fill in "1 cup weighs X g" on existing ingredients (milk, cereals, etc.). This is data entry in the app. Also re-save older meal cards so their amounts show in friendly units.
@@ -92,6 +92,10 @@ npx firebase deploy --only hosting --project nutrient-2026
 To confirm a deploy, compare the `assets/index-*.js` name in the live page with the one in `dist/assets/`.
 
 ## Session log
+
+### 2026-12-16
+- **Done:** deployed offline mode (`f7c6d47`). Verified on the live site: `sw.js` is served no-cache, `/assets/**` are immutable, the service worker controls the page, the app is installable with no CSP or console errors, and it loads offline.
+- **Left off:** Nate to test signed-in offline logging on his phone. Next: CSV import.
 
 ### 2026-12-15 (c)
 - **Done:** deployed the scanner removal (`1e32a91`). Built offline mode: Firestore persistent cache (multi-tab), every write made non-blocking via `syncWrite`, a hand-written service worker, a manifest and new leaf icons, an offline banner, and an offline message for USDA search. Fixed a possible duplicate-tracker seed from an empty offline cache. Tested in headless Chrome against the production build: installable with no manifest errors, assets cached, and the app loads with the server down and the browser offline.

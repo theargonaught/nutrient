@@ -7,6 +7,10 @@ Items marked **(inferred)** were reconstructed from file dates, build backups or
 
 ## [Unreleased]
 
+## 2026-12-16
+
+Deployed (commit `f7c6d47`).
+
 ### Added
 - **Offline mode:** Firestore's on-device cache is on, so data loads with no connection and changes made offline are saved on the device and synced on reconnect.
 - **Installable app:** a web manifest, a leaf app icon (192/512, maskable, Apple touch icon) and a service worker (`public/sw.js`) that caches the app so it opens offline. It always checks for a fresh `index.html` when online, so new deploys show up on the next load.
