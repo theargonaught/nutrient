@@ -95,12 +95,12 @@ export const MealsScreen: React.FC = () => {
             No meal templates yet
           </h2>
           <p className="text-gray-500 max-w-sm mx-auto mb-6">
-            Build reusable meal templates from your ingredient library. Log a
+            Build reusable meal templates from your ingredients. Log a
             whole meal in one tap.
           </p>
           {ingredients.length === 0 ? (
             <p className="text-sm text-amber-600 bg-amber-50 rounded-lg px-4 py-3 inline-block">
-              Add ingredients to your Library first, then come back to create a
+              Add some in the Ingredients tab first, then come back to create a
               meal.
             </p>
           ) : (

@@ -232,9 +232,9 @@ export const MealForm: React.FC<Props> = ({
           {/* Results */}
           {ingredients.length === 0 ? (
             <p className="text-gray-500 text-center py-10">
-              Your ingredient library is empty.{' '}
+              You don't have any ingredients yet.{' '}
               <span className="text-gray-400">
-                Add ingredients in the Library tab first.
+                Add them in the Ingredients tab first.
               </span>
             </p>
           ) : filteredIngredients.length === 0 ? (

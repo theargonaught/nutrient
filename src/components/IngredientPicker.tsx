@@ -70,7 +70,7 @@ export const IngredientPicker: React.FC<Props> = ({
         <div className="flex-1 overflow-y-auto divide-y divide-gray-100 -mx-5 px-5">
           {filtered.length === 0 ? (
             <p className="text-gray-400 text-sm text-center py-6">
-              {search ? `No ingredients match "${search}".` : 'No more ingredients in your library.'}
+              {search ? `No ingredients match "${search}".` : 'No more ingredients to add.'}
             </p>
           ) : (
             filtered.map((ing) => (

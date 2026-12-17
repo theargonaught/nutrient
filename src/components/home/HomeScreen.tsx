@@ -33,10 +33,10 @@ export const HomeScreen: React.FC = () => {
     {
       icon: <Library className="w-6 h-6 text-amber-600" />,
       bg: 'bg-amber-50',
-      title: 'Ingredient Library',
+      title: 'Ingredients',
       description: 'Add and manage your ingredients.',
       action: () => setActiveTab('library'),
-      cta: 'Open Library',
+      cta: 'Open Ingredients',
     },
   ];
 

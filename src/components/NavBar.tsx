@@ -9,7 +9,7 @@ const navItems = [
   { id: 'home' as const, label: 'Home', icon: Home },
   { id: 'log' as const, label: 'Log', icon: Clock },
   { id: 'dashboard' as const, label: 'Dashboard', icon: BarChart3 },
-  { id: 'library' as const, label: 'Library', icon: Library },
+  { id: 'library' as const, label: 'Ingredients', icon: Library },
   { id: 'meals' as const, label: 'Meals', icon: UtensilsCrossed },
   { id: 'data' as const, label: 'Data', icon: Database },
   { id: 'settings' as const, label: 'Settings', icon: Settings },

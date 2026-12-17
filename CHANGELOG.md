@@ -7,6 +7,9 @@ Items marked **(inferred)** were reconstructed from file dates, build backups or
 
 ## [Unreleased]
 
+### Changed
+- "Library" is now called "Ingredients" in the nav, headings, home screen and messages.
+
 ### Fixed
 - Nutrient and amount fields accept any decimal (e.g. 0.05); the browser no longer rejects values off a fixed step.
 - USDA imports keep full precision. Values per 100 g were rounded to whole numbers before conversion, so 0.5 mg became 0. Logged item nutrition and the per-unit/per-serving toggle no longer round to 2 or 4 decimal places.

@@ -51,7 +51,7 @@ export const LibraryScreen: React.FC = () => {
     <div className="max-w-7xl mx-auto px-4 py-8">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
-        <h1 className="text-3xl font-bold text-gray-900">Ingredient Library</h1>
+        <h1 className="text-3xl font-bold text-gray-900">Ingredients</h1>
         <button
           onClick={() => setShowAddForm(true)}
           className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition font-medium"

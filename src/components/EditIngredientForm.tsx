@@ -130,7 +130,7 @@ export const EditIngredientForm: React.FC<EditIngredientFormProps> = ({ ingredie
         className="flex items-center gap-2 text-blue-600 hover:text-blue-700 font-medium mb-6 transition"
       >
         <ArrowLeft className="w-4 h-4" />
-        Back to Library
+        Back to Ingredients
       </button>
 
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">

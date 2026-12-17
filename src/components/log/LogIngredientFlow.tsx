@@ -109,7 +109,7 @@ export const LogIngredientFlow: React.FC<Props> = ({
 
           {ingredients.length === 0 ? (
             <p className="text-gray-400 text-sm text-center py-8">
-              No ingredients in your library yet. Add some in the Library tab.
+              No ingredients yet. Add some in the Ingredients tab.
             </p>
           ) : filtered.length === 0 ? (
             <p className="text-gray-400 text-sm text-center py-8">
