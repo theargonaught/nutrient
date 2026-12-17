@@ -12,6 +12,10 @@ export interface AppStore {
   activeTab: 'home' | 'log' | 'dashboard' | 'library' | 'meals' | 'data' | 'settings';
   setActiveTab: (tab: AppStore['activeTab']) => void;
 
+  /** Set by a meal card's Log button; LogScreen opens that meal straight away. */
+  pendingLogMealId: string | null;
+  setPendingLogMealId: (id: string | null) => void;
+
   // Loading states
   isLoading: boolean;
   setIsLoading: (loading: boolean) => void;
@@ -44,6 +48,9 @@ export const useAppStore = create<AppStore>((set) => ({
 
   activeTab: 'home',
   setActiveTab: (activeTab) => set({ activeTab }),
+
+  pendingLogMealId: null,
+  setPendingLogMealId: (pendingLogMealId) => set({ pendingLogMealId }),
 
   isLoading: false,
   setIsLoading: (isLoading) => set({ isLoading }),

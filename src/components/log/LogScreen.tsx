@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { Log } from '../../types';
 import { useLog } from '../../hooks/useLog';
 import { useMeals } from '../../hooks/useMeals';
@@ -13,20 +13,29 @@ import { LogWeightForm } from './LogWeightForm';
 
 type View =
   | { type: 'day' }
-  | { type: 'log-meal' }
+  | { type: 'log-meal'; initialMealId?: string }
   | { type: 'log-ingredient' }
   | { type: 'log-weight' };
 
 // ─── Component ─────────────────────────────────────────────────────────────────
 
 export const LogScreen: React.FC = () => {
-  const { weightUnit } = useAppStore();
+  const { weightUnit, pendingLogMealId, setPendingLogMealId } = useAppStore();
   const { logs, isLoading, logsForDate, addMealLog, addIngredientLog, addWeightLog, deleteLog } =
     useLog();
-  const { meals, variables, createMeal, updateMeal } = useMeals();
-  const { ingredients } = useIngredients();
+  const { meals, variables, createMeal, updateMeal, isLoading: mealsLoading } = useMeals();
+  const { ingredients, isLoading: ingredientsLoading } = useIngredients();
 
   const [view, setView] = useState<View>({ type: 'day' });
+
+  // A meal card's Log button: open that meal once its data has loaded.
+  useEffect(() => {
+    if (!pendingLogMealId || mealsLoading || ingredientsLoading) return;
+    setPendingLogMealId(null);
+    if (meals.some((m) => m.id === pendingLogMealId)) {
+      setView({ type: 'log-meal', initialMealId: pendingLogMealId }); // eslint-disable-line react-hooks/set-state-in-effect
+    }
+  }, [pendingLogMealId, mealsLoading, ingredientsLoading, meals, setPendingLogMealId]);
   const [currentDate, setCurrentDate] = useState<Date>(() => {
     const d = new Date();
     d.setHours(0, 0, 0, 0);
@@ -90,6 +99,7 @@ export const LogScreen: React.FC = () => {
         onCreateMeal={createMeal}
         onUpdateMeal={updateMeal}
         onCancel={() => setView({ type: 'day' })}
+        initialMeal={view.initialMealId ? meals.find((m) => m.id === view.initialMealId) : undefined}
       />
     );
   }

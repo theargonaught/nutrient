@@ -29,6 +29,8 @@ interface Props {
   ) => Promise<{ meal: Meal; variables: Variable[] }>;
   onUpdateMeal: (meal: Meal, name: string, entries: MealIngredientEntry[]) => Promise<void>;
   onCancel: () => void;
+  /** Skip the picker and open this meal's adjust step (from a card's Log button). */
+  initialMeal?: Meal;
 }
 
 type Step =
@@ -45,6 +47,28 @@ interface AdjustItem extends ResolvedMealItem {
 let _counter = 0;
 const nextId = () => `adj-${++_counter}`;
 
+/** A meal template's rows as adjustable items, using its default amounts. */
+function resolveAdjustItems(meal: Meal, variables: Variable[], ingredients: Ingredient[]): AdjustItem[] {
+  return meal.variables
+    .slice()
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .flatMap((mv) => {
+      const variable = variables.find((v) => v.id === mv.variableId);
+      const ingredient = variable ? ingredients.find((i) => i.id === variable.ingredientId) : undefined;
+      if (!variable || !ingredient) return [];
+      return [
+        {
+          localId: nextId(),
+          variable,
+          ingredient,
+          quantity: mv.overrideQuantity ?? variable.defaultQuantity,
+          unit: resolveUnit(ingredient, variable.defaultUnit),
+          enabled: mv.overrideEnabled ?? variable.defaultEnabled,
+        },
+      ];
+    });
+}
+
 // ─── Component ─────────────────────────────────────────────────────────────────
 
 export const LogMealFlow: React.FC<Props> = ({
@@ -56,8 +80,13 @@ export const LogMealFlow: React.FC<Props> = ({
   onCreateMeal,
   onUpdateMeal,
   onCancel,
+  initialMeal,
 }) => {
-  const [step, setStep] = useState<Step>({ type: 'select' });
+  const [step, setStep] = useState<Step>(() =>
+    initialMeal
+      ? { type: 'adjust', meal: initialMeal, items: resolveAdjustItems(initialMeal, variables, ingredients) }
+      : { type: 'select' },
+  );
   const [search, setSearch] = useState('');
   const [timeStr, setTimeStr] = useState(nowTimeString());
   const [isSaving, setIsSaving] = useState(false);
@@ -72,29 +101,7 @@ export const LogMealFlow: React.FC<Props> = ({
     return meals.filter((m) => m.name.toLowerCase().includes(q));
   }, [meals, search]);
 
-  // ── Resolve a meal into adjustable items ──
-
-  const resolveMeal = (meal: Meal): AdjustItem[] =>
-    meal.variables
-      .slice()
-      .sort((a, b) => a.sortOrder - b.sortOrder)
-      .flatMap((mv) => {
-        const variable = variables.find((v) => v.id === mv.variableId);
-        const ingredient = variable
-          ? ingredients.find((i) => i.id === variable.ingredientId)
-          : undefined;
-        if (!variable || !ingredient) return [];
-        return [
-          {
-            localId: nextId(),
-            variable,
-            ingredient,
-            quantity: mv.overrideQuantity ?? variable.defaultQuantity,
-            unit: resolveUnit(ingredient, variable.defaultUnit),
-            enabled: mv.overrideEnabled ?? variable.defaultEnabled,
-          },
-        ];
-      });
+  const resolveMeal = (meal: Meal): AdjustItem[] => resolveAdjustItems(meal, variables, ingredients);
 
   const handleSelectMeal = (meal: Meal) => {
     setStep({ type: 'adjust', meal, items: resolveMeal(meal) });

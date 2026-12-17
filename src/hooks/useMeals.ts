@@ -5,6 +5,7 @@ import {
   query,
   onSnapshot,
   writeBatch,
+  updateDoc,
   Timestamp as FsTimestamp,
 } from 'firebase/firestore';
 import { db } from '../config/firebase';
@@ -215,5 +216,12 @@ export const useMeals = () => {
     toast.success(`"${meal.name}" deleted`);
   }, []);
 
-  return { meals, variables, isLoading, createMeal, updateMeal, deleteMeal };
+  const toggleFavorite = useCallback((meal: Meal) => {
+    syncWrite(
+      updateDoc(doc(db, 'meals', meal.id), { favorite: !meal.favorite }),
+      `Starring "${meal.name}"`,
+    );
+  }, []);
+
+  return { meals, variables, isLoading, createMeal, updateMeal, deleteMeal, toggleFavorite };
 };

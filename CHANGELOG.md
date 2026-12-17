@@ -7,9 +7,14 @@ Items marked **(inferred)** were reconstructed from file dates, build backups or
 
 ## [Unreleased]
 
+### Added
+- **Favorites:** star a meal template to pin it to the top (`favorite` field on the meal doc).
+- **Log button on each meal card:** jumps straight to the amounts screen for that template.
+- **Reorder meal templates:** long-press and drag. The order is saved in `settings/mealLayout` and works offline.
+- **Folders:** drop a card onto another to make a folder, tap the folder name to rename it, and drag a card out to remove it. A folder left with one card dissolves.
 ### Changed
 - "Library" is now called "Ingredients" in the nav, headings, home screen and messages.
-
+- **Meal templates page redesigned:** compact cards (name and calories, 2 per row on phones). Tap a card for its full nutrients and ingredients, plus Log, Edit and Delete.
 ### Fixed
 - Nutrient and amount fields accept any decimal (e.g. 0.05); the browser no longer rejects values off a fixed step.
 - USDA imports keep full precision. Values per 100 g were rounded to whole numbers before conversion, so 0.5 mg became 0. Logged item nutrition and the per-unit/per-serving toggle no longer round to 2 or 4 decimal places.

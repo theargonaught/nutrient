@@ -57,9 +57,16 @@ export interface Meal {
   id: string;
   name: string;
   variables: MealVariable[];
+  /** Starred on the Meals screen; favorites sort to the top. */
+  favorite?: boolean;
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }
+
+/** One tile on the Meals screen: a meal template or a folder of them. */
+export type MealLayoutItem =
+  | { kind: 'meal'; id: string }
+  | { kind: 'folder'; id: string; name: string; mealIds: string[] };
 
 export interface LogItem {
   /** null when the ingredient was added while logging rather than coming from the meal card. */
