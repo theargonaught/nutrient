@@ -106,7 +106,7 @@ export const CustomNutrientsEditor: React.FC<Props> = ({ rows, onChange }) => {
                 <DecimalInput
                   value={row.value}
                   onChange={(val) => handleValueChange(row.key, val)}
-                  step="0.01"
+                  step="any"
                   className="w-full px-2.5 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent pr-10"
                 />
                 <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-gray-400 pointer-events-none">
@@ -160,7 +160,7 @@ export const CustomNutrientsEditor: React.FC<Props> = ({ rows, onChange }) => {
             onChange={(e) => setValue(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleConfirmAdd()}
             placeholder="Value"
-            step="0.01"
+            step="any"
             min="0"
             className="w-full px-2.5 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
           />

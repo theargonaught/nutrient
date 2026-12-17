@@ -71,7 +71,8 @@ export const EditIngredientForm: React.FC<EditIngredientFormProps> = ({ ingredie
     const ss = formData.servingSize;
     if (!ss || ss <= 0) return;
     const factor = newMode === 'per-serving' ? ss : 1 / ss;
-    const round4 = (n: number) => Math.round(n * 10000) / 10000;
+    // Strip float noise only; keep small per-unit values like 0.00012.
+    const round4 = (n: number) => Number(n.toPrecision(12));
     setFormData((prev) => ({
       ...prev,
       calories: round4(prev.calories * factor),

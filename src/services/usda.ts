@@ -84,9 +84,11 @@ function nutrientPer100(food: UsdaFood, matcher: (name: string, unit: string) =>
   return hit?.value ?? 0;
 }
 
-// Per-100g value → per-1-baseUnit value, rounded to 2 decimal places.
+// Per-100g value → per-1-baseUnit value at full precision. toPrecision(12)
+// only strips float noise like 0.07000000000000001.
+const clean = (n: number) => Number(n.toPrecision(12));
 function perUnit(food: UsdaFood, matcher: (name: string, unit: string) => boolean): number {
-  return Math.round(nutrientPer100(food, matcher)) / 100;
+  return clean(nutrientPer100(food, matcher) / 100);
 }
 
 const isEnergy = (name: string, unit: string) =>
@@ -108,7 +110,7 @@ export function mapUsdaFoodToFormData(food: UsdaFood): IngredientFormData {
     brand: food.brandOwner || food.brandName || '',
     baseUnit,
     servingSize:
-      food.servingSize && food.servingSize > 0 ? Math.round(food.servingSize) : 0,
+      food.servingSize && food.servingSize > 0 ? clean(food.servingSize) : 0,
     calories: perUnit(food, isEnergy),
     protein_g: perUnit(food, (name) => isProtein(name)),
     fat_g: perUnit(food, (name) => isFat(name)),
@@ -124,7 +126,6 @@ export function mapUsdaFoodToFormData(food: UsdaFood): IngredientFormData {
 
 type Density = Pick<IngredientFormData, 'densityGrams' | 'densityUnit'>;
 const NO_DENSITY: Density = { densityGrams: 0, densityUnit: 'cup' };
-const round1 = (n: number) => Math.round(n * 10) / 10;
 
 /** Branded label: a gram serving size + household text like "3/4 cup" gives the density directly. */
 function brandedDensity(food: UsdaFood): Density {
@@ -132,7 +133,7 @@ function brandedDensity(food: UsdaFood): Density {
   if (!food.servingSize || unit !== 'g' || !food.householdServingFullText) return NO_DENSITY;
   const measure = parseVolumeMeasure(food.householdServingFullText);
   if (!measure) return NO_DENSITY;
-  return { densityGrams: round1(food.servingSize / measure.amount), densityUnit: measure.unit };
+  return { densityGrams: clean(food.servingSize / measure.amount), densityUnit: measure.unit };
 }
 
 interface UsdaPortion {
@@ -162,7 +163,7 @@ export async function fetchUsdaDensity(fdcId: number): Promise<Density> {
       const amount = (p.amount && p.amount > 0 ? p.amount : 1) * measure.amount;
       // Normalise to a cup where possible — easiest to sanity-check in the form.
       const gramsPerMl = p.gramWeight / (amount * UNITS[measure.unit].factor);
-      return { densityGrams: round1(gramsPerMl * UNITS.cup.factor), densityUnit: 'cup' };
+      return { densityGrams: clean(gramsPerMl * UNITS.cup.factor), densityUnit: 'cup' };
     }
   } catch {
     // ignore — density is optional

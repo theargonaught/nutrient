@@ -121,7 +121,7 @@ export const TrackerForm: React.FC<Props> = ({
             onChange={(e) => setGoalStr(e.target.value)}
             placeholder="e.g., 2000"
             min="0"
-            step="1"
+            step="any"
             className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
           />
           <p className="text-xs text-gray-400 mt-1">

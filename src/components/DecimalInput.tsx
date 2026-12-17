@@ -20,7 +20,7 @@ export const DecimalInput: React.FC<Props> = ({
   value,
   onChange,
   placeholder = '0',
-  step = '0.1',
+  step = 'any',
   min = '0',
   required,
   className,

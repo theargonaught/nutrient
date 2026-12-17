@@ -93,7 +93,7 @@ export const LogWeightForm: React.FC<Props> = ({
             onChange={(e) => setWeight(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleConfirm()}
             placeholder={unit === 'lbs' ? '180.5' : '82.0'}
-            step="0.1"
+            step="any"
             min="0"
             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-lg"
           />

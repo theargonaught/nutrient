@@ -362,7 +362,7 @@ export const LogMealFlow: React.FC<Props> = ({
             type="number"
             value={portionPct}
             onChange={(e) => setPortionPct(e.target.value)}
-            step="5"
+            step="any"
             min="1"
             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
           />

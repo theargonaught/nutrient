@@ -34,7 +34,9 @@ export function calcIngredientNutrition(
   ingredient: Ingredient,
   quantity: number,
 ): Nutrition {
-  const round2 = (n: number) => Math.round(n * 100) / 100;
+  // Full precision (float noise stripped) so tiny amounts of micronutrients
+  // don't round to 0; display code rounds for presentation.
+  const round2 = (n: number) => Number(n.toPrecision(12));
   const result = zeroNutrition();
   // Iterate every key present on the ingredient (base + any custom
   // nutrients) so custom values scale with quantity just like the rest.
