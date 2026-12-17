@@ -13,6 +13,7 @@ Items marked **(inferred)** were reconstructed from file dates, build backups or
 - **Reorder meal templates:** long-press and drag. The order is saved in `settings/mealLayout` and works offline.
 - **Folders:** drop a card onto another to make a folder, tap the folder name to rename it, and drag a card out to remove it. A folder left with one card dissolves.
 - **Edit log entries:** tap an entry in the day log to change each ingredient's amount (any unit), a portion % that scales everything, the date and time, or the nutrients directly. Nutrients follow the calculated values until you override one, with a Reset to calculated link. Weight entries can be edited too.
+- Summary page (new nav tab): pick a date range to see daily averages for calories, macros and every tracked nutrient (with goals), the weight trend, days with nothing logged, breakfast/lunch/dinner gaps by time of day, and a day-by-day table. Print / Save PDF button gives a clean printout without the nav bar.
 ### Changed
 - "Library" is now called "Ingredients" in the nav, headings, home screen and messages.
 - **Meal templates page redesigned:** compact cards (name and calories, 2 per row on phones). Tap a card for its full nutrients and ingredients, plus Log, Edit and Delete.

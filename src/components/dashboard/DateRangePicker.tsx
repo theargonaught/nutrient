@@ -32,13 +32,13 @@ const PRESETS: { key: DateRangePreset; label: string }[] = [
 
 interface Props {
   onChange: (range: DateRange) => void;
+  initialPreset?: DateRangePreset;
 }
 
-export const DateRangePicker: React.FC<Props> = ({ onChange }) => {
-  const [preset, setPreset] = useState<DateRangePreset | 'custom'>('today');
-  const initialToday = toInputValue(new Date());
-  const [customStart, setCustomStart] = useState(initialToday);
-  const [customEnd, setCustomEnd] = useState(initialToday);
+export const DateRangePicker: React.FC<Props> = ({ onChange, initialPreset = 'today' }) => {
+  const [preset, setPreset] = useState<DateRangePreset | 'custom'>(initialPreset);
+  const [customStart, setCustomStart] = useState(() => toInputValue(rangeForPreset(initialPreset).start));
+  const [customEnd, setCustomEnd] = useState(() => toInputValue(rangeForPreset(initialPreset).end));
 
   const selectPreset = (p: DateRangePreset) => {
     const r = rangeForPreset(p);

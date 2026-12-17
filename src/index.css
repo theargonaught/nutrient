@@ -31,3 +31,13 @@
     cursor: pointer;
   }
 }
+
+/* ── Printing (Summary → Print / Save PDF) ─────────────────────────────── */
+@media print {
+  @page {
+    margin: 14mm 12mm;
+  }
+  body {
+    background: #fff;
+  }
+}

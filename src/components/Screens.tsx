@@ -7,4 +7,5 @@ export { DashboardScreen } from './dashboard/DashboardScreen';
 export { LibraryScreen } from './LibraryScreen';
 export { MealsScreen }   from './meals/MealsScreen';
 export { DataScreen }    from './data/DataScreen';
+export { SummaryScreen } from './summary/SummaryScreen';
 export { SettingsScreen } from './settings/SettingsScreen';

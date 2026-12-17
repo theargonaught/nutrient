@@ -1,6 +1,6 @@
 import React from 'react';
 import { useAppStore } from '../stores/appStore';
-import { Home, Clock, BarChart3, Library, UtensilsCrossed, Database, Settings, LogOut, Menu, X } from 'lucide-react';
+import { Home, Clock, BarChart3, Library, UtensilsCrossed, Database, FileText, Settings, LogOut, Menu, X } from 'lucide-react';
 import { signOut } from 'firebase/auth';
 import { auth } from '../config/firebase';
 import toast from 'react-hot-toast';
@@ -12,6 +12,7 @@ const navItems = [
   { id: 'library' as const, label: 'Ingredients', icon: Library },
   { id: 'meals' as const, label: 'Meals', icon: UtensilsCrossed },
   { id: 'data' as const, label: 'Data', icon: Database },
+  { id: 'summary' as const, label: 'Summary', icon: FileText },
   { id: 'settings' as const, label: 'Settings', icon: Settings },
 ];
 
@@ -37,7 +38,7 @@ export const NavBar: React.FC = () => {
   };
 
   return (
-    <nav className="bg-white border-b border-gray-200 sticky top-0 z-40">
+    <nav className="bg-white border-b border-gray-200 sticky top-0 z-40 print:hidden">
       <div className="max-w-7xl mx-auto px-4">
         <div className="flex items-center justify-between h-16">
           {/* Logo - shown on all screens */}

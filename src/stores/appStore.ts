@@ -9,7 +9,7 @@ export interface AppStore {
   isAuthenticated: boolean;
 
   // UI State
-  activeTab: 'home' | 'log' | 'dashboard' | 'library' | 'meals' | 'data' | 'settings';
+  activeTab: 'home' | 'log' | 'dashboard' | 'library' | 'meals' | 'data' | 'summary' | 'settings';
   setActiveTab: (tab: AppStore['activeTab']) => void;
 
   /** Logs load only the recent window at startup; true once the full history is requested. */

@@ -11,6 +11,7 @@ import {
   LibraryScreen,
   MealsScreen,
   DataScreen,
+  SummaryScreen,
   SettingsScreen,
 } from './components/Screens';
 import { Toaster } from 'react-hot-toast';
@@ -58,6 +59,8 @@ function App() {
         return <MealsScreen />;
       case 'data':
         return <DataScreen />;
+      case 'summary':
+        return <SummaryScreen />;
       case 'settings':
         return <SettingsScreen />;
       default:
@@ -66,7 +69,7 @@ function App() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50 print:bg-white">
       <NavBar />
       <OfflineBanner />
       {renderScreen()}
