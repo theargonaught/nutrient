@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Download, FileText, Rows3 } from 'lucide-react';
-import { useLog } from '../../hooks/useLog';
+import { useLog, fetchAllLogs } from '../../hooks/useLog';
+import { HistoryNotice } from '../HistoryNotice';
 import {
   generateCSV,
   generateTSV,
@@ -9,7 +10,7 @@ import {
 } from '../../utils/exportData';
 
 export const DataScreen: React.FC = () => {
-  const { logs, isLoading } = useLog();
+  const { logs, isLoading, historyFull, loadingHistory, loadFullHistory } = useLog();
   const [exporting, setExporting] = useState<'csv' | 'tsv' | null>(null);
 
   // ── Summary stats ──────────────────────────────────────────────────────────
@@ -38,7 +39,9 @@ export const DataScreen: React.FC = () => {
     setExporting(format);
     try {
       const date    = new Date().toISOString().split('T')[0];
-      const content = format === 'csv' ? generateCSV(logs) : generateTSV(logs);
+      // Always the full history, regardless of what's loaded on screen.
+      const all = await fetchAllLogs();
+      const content = format === 'csv' ? generateCSV(all) : generateTSV(all);
       const mime    = format === 'csv' ? 'text/csv' : 'text/tab-separated-values';
       downloadFile(content, `nutrient-log-${date}.${format}`, mime);
     } finally {
@@ -66,6 +69,9 @@ export const DataScreen: React.FC = () => {
       {/* Log summary card */}
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
         <h2 className="text-base font-semibold text-gray-900 mb-4">Log Summary</h2>
+        <div className="mb-4">
+          <HistoryNotice historyFull={historyFull} loadingHistory={loadingHistory} onLoadFull={loadFullHistory} />
+        </div>
         {noLogs ? (
           <p className="text-gray-400 text-sm">No entries yet. Start logging to see your data here.</p>
         ) : (

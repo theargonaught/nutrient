@@ -16,6 +16,7 @@ Items marked **(inferred)** were reconstructed from file dates, build backups or
 ### Changed
 - "Library" is now called "Ingredients" in the nav, headings, home screen and messages.
 - **Meal templates page redesigned:** compact cards (name and calories, 2 per row on phones). Tap a card for its full nutrients and ingredients, plus Log, Edit and Delete.
+- Faster startup: only the last 30 days of logs load at first. Dashboard and Data have a Load full history button, and picking an older dashboard range or stepping the day log back past 30 days loads it automatically. CSV export always includes the full history. Works offline.
 ### Fixed
 - Nutrient and amount fields accept any decimal (e.g. 0.05); the browser no longer rejects values off a fixed step.
 - USDA imports keep full precision. Values per 100 g were rounded to whole numbers before conversion, so 0.5 mg became 0. Logged item nutrition and the per-unit/per-serving toggle no longer round to 2 or 4 decimal places.

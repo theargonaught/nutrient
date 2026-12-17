@@ -7,6 +7,9 @@ import {
   doc,
   query,
   orderBy,
+  where,
+  getDocs,
+  getDocsFromCache,
   onSnapshot,
   Timestamp as FsTimestamp,
 } from 'firebase/firestore';
@@ -16,6 +19,34 @@ import { Log, Meal, Variable, Ingredient, LogItem, Nutrition } from '../types';
 import { calcIngredientNutrition, sumNutrition } from './useMeals';
 import { fromBase } from '../utils/units';
 import toast from 'react-hot-toast';
+import { useAppStore } from '../stores/appStore';
+
+// ─── Recent window ─────────────────────────────────────────────────────────────
+// Startup only subscribes to the last RECENT_DAYS of logs; screens that need
+// older data call loadFullHistory() (shared via the app store, so every
+// useLog() instance switches together). Works offline: date-filtered queries
+// are answered from the persistent cache.
+
+export const RECENT_DAYS = 30;
+export const RECENT_SINCE: Date = (() => {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - RECENT_DAYS);
+  return d;
+})();
+
+const toLogs = (docs: { id: string; data: () => unknown }[]) =>
+  docs.map((d) => ({ id: d.id, ...(d.data() as object) })) as Log[];
+
+/** Every log ever, for export. Uses the server when reachable, else the offline cache. */
+export async function fetchAllLogs(): Promise<Log[]> {
+  const q = query(collection(db, 'logs'), orderBy('timestamp', 'asc'));
+  try {
+    return toLogs((await getDocs(q)).docs);
+  } catch {
+    return toLogs((await getDocsFromCache(q)).docs);
+  }
+}
 
 // ─── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -84,16 +115,31 @@ export interface ResolvedMealItem {
 export const useLog = () => {
   const [logs, setLogs] = useState<Log[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const historyFull = useAppStore((s) => s.logHistoryFull);
+  const setLogHistoryFull = useAppStore((s) => s.setLogHistoryFull);
+  /** Which window the current `logs` cover (lags historyFull until the snapshot arrives). */
+  const [loadedFull, setLoadedFull] = useState(historyFull);
 
   useEffect(() => {
-    const q = query(collection(db, 'logs'), orderBy('timestamp', 'asc'));
+    const q = historyFull
+      ? query(collection(db, 'logs'), orderBy('timestamp', 'asc'))
+      : query(
+          collection(db, 'logs'),
+          where('timestamp', '>=', FsTimestamp.fromDate(RECENT_SINCE)),
+          orderBy('timestamp', 'asc'),
+        );
     const unsub = onSnapshot(q, (snap) => {
-      const list = snap.docs.map((d) => ({ id: d.id, ...d.data() })) as Log[];
-      setLogs(list);
+      setLogs(toLogs(snap.docs));
+      setLoadedFull(historyFull);
       setIsLoading(false);
     });
     return unsub;
-  }, []);
+  }, [historyFull]);
+
+  const loadFullHistory = useCallback(() => setLogHistoryFull(true), [setLogHistoryFull]);
+  /** Earliest date covered by `logs`, or null when the full history is loaded. */
+  const loadedSince = loadedFull ? null : RECENT_SINCE;
+  const loadingHistory = historyFull && !loadedFull;
 
   /** Filter all loaded logs to a single calendar day. */
   const logsForDate = useCallback(
@@ -235,5 +281,9 @@ export const useLog = () => {
     addWeightLog,
     updateLog,
     deleteLog,
+    historyFull: loadedFull,
+    loadedSince,
+    loadingHistory,
+    loadFullHistory,
   };
 };

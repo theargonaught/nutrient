@@ -9,6 +9,7 @@ import { WeightChart } from './WeightChart';
 import { TrackerForm } from './TrackerForm';
 import { DateRangePicker } from './DateRangePicker';
 import { DateRange, rangeForPreset } from '../../utils/dateRange';
+import { HistoryNotice } from '../HistoryNotice';
 
 // ─── View state ────────────────────────────────────────────────────────────────
 
@@ -21,7 +22,7 @@ type View =
 
 export const DashboardScreen: React.FC = () => {
   const { weightUnit } = useAppStore();
-  const { logs, isLoading: logsLoading } = useLog();
+  const { logs, isLoading: logsLoading, historyFull, loadedSince, loadingHistory, loadFullHistory } = useLog();
   const {
     trackers,
     isLoading: trackersLoading,
@@ -43,6 +44,11 @@ export const DashboardScreen: React.FC = () => {
       seedDefaults();
     }
   }, [trackersConfirmed, trackers.length, seedDefaults]);
+
+  // A range reaching back past the recent window pulls in the full history.
+  useEffect(() => {
+    if (loadedSince && range.start < loadedSince) loadFullHistory();
+  }, [range, loadedSince, loadFullHistory]);
 
   // ── Logs within the selected date range ────────────────────────────────────
   const rangeLogs = useMemo(
@@ -123,6 +129,9 @@ export const DashboardScreen: React.FC = () => {
 
       {/* Date range selector */}
       <DateRangePicker onChange={setRange} />
+      <div className="mb-6 -mt-2">
+        <HistoryNotice historyFull={historyFull} loadingHistory={loadingHistory} onLoadFull={loadFullHistory} />
+      </div>
 
       <div className="space-y-8">
         {/* Tracker grid */}

@@ -12,6 +12,10 @@ export interface AppStore {
   activeTab: 'home' | 'log' | 'dashboard' | 'library' | 'meals' | 'data' | 'settings';
   setActiveTab: (tab: AppStore['activeTab']) => void;
 
+  /** Logs load only the recent window at startup; true once the full history is requested. */
+  logHistoryFull: boolean;
+  setLogHistoryFull: (full: boolean) => void;
+
   /** Set by a meal card's Log button; LogScreen opens that meal straight away. */
   pendingLogMealId: string | null;
   setPendingLogMealId: (id: string | null) => void;
@@ -48,6 +52,9 @@ export const useAppStore = create<AppStore>((set) => ({
 
   activeTab: 'home',
   setActiveTab: (activeTab) => set({ activeTab }),
+
+  logHistoryFull: false,
+  setLogHistoryFull: (logHistoryFull) => set({ logHistoryFull }),
 
   pendingLogMealId: null,
   setPendingLogMealId: (pendingLogMealId) => set({ pendingLogMealId }),

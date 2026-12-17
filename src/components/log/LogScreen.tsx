@@ -22,7 +22,7 @@ type View =
 
 export const LogScreen: React.FC = () => {
   const { weightUnit, pendingLogMealId, setPendingLogMealId } = useAppStore();
-  const { logs, isLoading, logsForDate, addMealLog, addIngredientLog, addWeightLog, updateLog, deleteLog } =
+  const { logs, isLoading, logsForDate, addMealLog, addIngredientLog, addWeightLog, updateLog, deleteLog, loadedSince, loadFullHistory } =
     useLog();
   const { meals, variables, createMeal, updateMeal, isLoading: mealsLoading } = useMeals();
   const { ingredients, isLoading: ingredientsLoading } = useIngredients();
@@ -43,6 +43,11 @@ export const LogScreen: React.FC = () => {
     d.setHours(0, 0, 0, 0);
     return d;
   });
+
+  // Stepping back past the recent window pulls in the full history.
+  useEffect(() => {
+    if (loadedSince && currentDate < loadedSince) loadFullHistory();
+  }, [currentDate, loadedSince, loadFullHistory]);
 
   // Days navigation
   const prevDay = () => {
