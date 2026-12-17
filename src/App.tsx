@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { Suspense, useEffect } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from './config/firebase';
 import { useAppStore } from './stores/appStore';
@@ -72,7 +72,15 @@ function App() {
     <div className="min-h-screen bg-gray-50 print:bg-white">
       <NavBar />
       <OfflineBanner />
-      {renderScreen()}
+      <Suspense
+        fallback={
+          <div className="py-16 text-center">
+            <div className="w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin mx-auto" />
+          </div>
+        }
+      >
+        {renderScreen()}
+      </Suspense>
       <Toaster position="bottom-right" />
     </div>
   );

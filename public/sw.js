@@ -3,7 +3,9 @@
 // - Page loads (navigations): network first, revalidating with the server,
 //   so a new deploy shows up on the next load whenever you're online. Falls
 //   back to the cached index.html when offline.
-// - /assets/* (content-hashed by Vite, never change): cache first.
+// - /assets/* (content-hashed by Vite, never change): cache first. Every
+//   asset in /asset-manifest.json (written by the build) is precached, so
+//   lazy-loaded screens work offline without having been opened first.
 // - Other same-origin files (icons, manifest): stale-while-revalidate.
 // - Everything cross-origin (Firestore, Auth, USDA) is left alone. Firestore
 //   has its own offline cache (see src/config/firebase.ts).
@@ -20,13 +22,28 @@ function assetUrls(html) {
   return [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1]);
 }
 
-/** Cache index.html plus the JS/CSS it references, and drop assets from older builds. */
+/** Every asset of the current build, or null if the list can't be fetched. */
+async function manifestUrls() {
+  try {
+    const res = await fetch('/asset-manifest.json', { cache: 'no-cache' });
+    if (!res.ok) return null;
+    const data = await res.json(); // throws on the index.html fallback page
+    return Array.isArray(data.assets) ? data.assets : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Cache index.html plus all assets of its build, and drop assets from older builds. */
 async function cacheIndex(response) {
   const html = await response.clone().text();
   const shell = await caches.open(SHELL);
   await shell.put('/', response.clone());
 
-  const wanted = new Set(assetUrls(html).map((u) => new URL(u, self.location.origin).href));
+  const listed = await manifestUrls();
+  const wanted = new Set(
+    [...assetUrls(html), ...(listed || [])].map((u) => new URL(u, self.location.origin).href),
+  );
   const assets = await caches.open(ASSETS);
   await Promise.all(
     [...wanted].map(async (url) => {
@@ -36,6 +53,8 @@ async function cacheIndex(response) {
       }
     }),
   );
+  // Without the full list we can't tell lazy chunks from stale ones; keep everything.
+  if (!listed) return;
   for (const req of await assets.keys()) {
     if (!wanted.has(req.url)) await assets.delete(req);
   }
