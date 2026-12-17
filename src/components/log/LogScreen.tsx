@@ -73,11 +73,7 @@ export const LogScreen: React.FC = () => {
     [logsForDate, currentDate, logs], // re-derive when logs change
   );
 
-  const handleDeleteLog = async (log: Log) => {
-    if (confirm('Remove this entry?')) {
-      await deleteLog(log.id);
-    }
-  };
+  const handleDeleteLog = (log: Log) => deleteLog(log);
 
   // ── Loading ──
 

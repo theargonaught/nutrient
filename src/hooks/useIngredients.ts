@@ -3,7 +3,6 @@ import {
   collection,
   setDoc,
   updateDoc,
-  deleteDoc,
   doc,
   query,
   onSnapshot,
@@ -11,6 +10,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../config/firebase';
 import { newDocRef, syncWrite } from '../utils/firestoreWrite';
+import { removeWithUndo } from '../utils/undoDelete';
 import { Ingredient } from '../types';
 import toast from 'react-hot-toast';
 
@@ -65,9 +65,9 @@ export const useIngredients = () => {
   );
 
   // Delete ingredient
-  const deleteIngredient = useCallback(async (id: string, name: string) => {
-    syncWrite(deleteDoc(doc(db, 'ingredients', id)), `Deleting "${name}"`);
-    toast.success(`${name} deleted`);
+  /** Deletes right away; a 5-second toast offers Undo. */
+  const deleteIngredient = useCallback((ingredient: Ingredient) => {
+    removeWithUndo([{ collection: 'ingredients', item: ingredient }], `"${ingredient.name}"`);
   }, []);
 
   return {

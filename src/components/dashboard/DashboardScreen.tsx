@@ -62,11 +62,7 @@ export const DashboardScreen: React.FC = () => {
 
   // ── Handlers ──────────────────────────────────────────────────────────────
 
-  const handleDelete = async (tracker: Tracker) => {
-    if (confirm(`Remove "${tracker.label}" tracker?`)) {
-      await deleteTracker(tracker.id);
-    }
-  };
+  const handleDelete = (tracker: Tracker) => deleteTracker(tracker);
 
   // ── Loading ───────────────────────────────────────────────────────────────
 

@@ -197,10 +197,8 @@ export const MealsScreen: React.FC = () => {
   });
 
   const handleDelete = (meal: Meal) => {
-    if (confirm(`Delete "${meal.name}"?`)) {
-      setOpenMealId(null);
-      deleteMeal(meal);
-    }
+    setOpenMealId(null);
+    deleteMeal(meal);
   };
 
   // ── Loading ──

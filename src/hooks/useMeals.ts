@@ -10,6 +10,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../config/firebase';
 import { syncWrite } from '../utils/firestoreWrite';
+import { removeWithUndo } from '../utils/undoDelete';
 import { Meal, Variable, MealVariable, Ingredient, Nutrition } from '../types';
 import { zeroNutrition } from '../utils/nutrients';
 import toast from 'react-hot-toast';
@@ -206,15 +207,24 @@ export const useMeals = () => {
   /**
    * Delete a meal template and all its Variable docs.
    */
-  const deleteMeal = useCallback(async (meal: Meal): Promise<void> => {
-    const batch = writeBatch(db);
-    for (const mv of meal.variables) {
-      batch.delete(doc(db, 'variables', mv.variableId));
-    }
-    batch.delete(doc(db, 'meals', meal.id));
-    syncWrite(batch.commit(), `Deleting "${meal.name}"`);
-    toast.success(`"${meal.name}" deleted`);
-  }, []);
+  /**
+   * Deletes the meal and its variables right away; a 5-second toast offers
+   * Undo, which restores both (same ids, so its spot in the layout returns).
+   */
+  const deleteMeal = useCallback(
+    (meal: Meal): void => {
+      const ids = new Set(meal.variables.map((mv) => mv.variableId));
+      const vars = variables.filter((v) => ids.has(v.id));
+      removeWithUndo(
+        [
+          { collection: 'meals', item: meal },
+          ...vars.map((v) => ({ collection: 'variables', item: v })),
+        ],
+        `"${meal.name}"`,
+      );
+    },
+    [variables],
+  );
 
   const toggleFavorite = useCallback((meal: Meal) => {
     syncWrite(

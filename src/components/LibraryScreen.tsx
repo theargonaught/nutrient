@@ -17,11 +17,7 @@ export const LibraryScreen: React.FC = () => {
     (ing.brand && ing.brand.toLowerCase().includes(searchQuery.toLowerCase()))
   );
 
-  const handleDelete = async (id: string, name: string) => {
-    if (confirm(`Delete "${name}"?`)) {
-      await deleteIngredient(id, name);
-    }
-  };
+  const handleDelete = (ingredient: Ingredient) => deleteIngredient(ingredient);
 
   if (isLoading) {
     return (
@@ -131,7 +127,7 @@ export const LibraryScreen: React.FC = () => {
                   Edit
                 </button>
                 <button
-                  onClick={() => handleDelete(ingredient.id, ingredient.name)}
+                  onClick={() => handleDelete(ingredient)}
                   className="flex items-center justify-center bg-red-100 text-red-700 px-3 py-2 rounded hover:bg-red-200 transition"
                 >
                   <Trash2 className="w-4 h-4" />

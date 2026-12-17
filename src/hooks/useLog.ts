@@ -3,7 +3,6 @@ import {
   collection,
   setDoc,
   updateDoc,
-  deleteDoc,
   doc,
   query,
   orderBy,
@@ -15,6 +14,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../config/firebase';
 import { newDocRef, syncWrite } from '../utils/firestoreWrite';
+import { removeWithUndo } from '../utils/undoDelete';
 import { Log, Meal, Variable, Ingredient, LogItem, Nutrition } from '../types';
 import { calcIngredientNutrition, sumNutrition } from './useMeals';
 import { fromBase } from '../utils/units';
@@ -267,9 +267,9 @@ export const useLog = () => {
 
   // ── Delete ────────────────────────────────────────────────────────────────
 
-  const deleteLog = useCallback(async (id: string): Promise<void> => {
-    syncWrite(deleteDoc(doc(db, 'logs', id)), 'Removing entry');
-    toast.success('Entry removed');
+  /** Deletes right away; a 5-second toast offers Undo. */
+  const deleteLog = useCallback((log: Log): void => {
+    removeWithUndo([{ collection: 'logs', item: log }], 'entry');
   }, []);
 
   return {

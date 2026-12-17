@@ -3,13 +3,13 @@ import {
   collection,
   setDoc,
   updateDoc,
-  deleteDoc,
   doc,
   onSnapshot,
   Timestamp as FsTimestamp,
 } from 'firebase/firestore';
 import { db } from '../config/firebase';
 import { newDocRef, syncWrite } from '../utils/firestoreWrite';
+import { removeWithUndo } from '../utils/undoDelete';
 import { Tracker, Log, LogType, NutrientDef } from '../types';
 import toast from 'react-hot-toast';
 
@@ -164,9 +164,9 @@ export const useTrackers = () => {
     [],
   );
 
-  const deleteTracker = useCallback(async (id: string) => {
-    syncWrite(deleteDoc(doc(db, 'trackers', id)), 'Removing tracker');
-    toast.success('Tracker removed');
+  /** Deletes right away; a 5-second toast offers Undo. */
+  const deleteTracker = useCallback((tracker: Tracker) => {
+    removeWithUndo([{ collection: 'trackers', item: tracker }], 'tracker');
   }, []);
 
   return {

@@ -19,6 +19,7 @@ Items marked **(inferred)** were reconstructed from file dates, build backups or
 - **Meal templates page redesigned:** compact cards (name and calories, 2 per row on phones). Tap a card for its full nutrients and ingredients, plus Log, Edit and Delete.
 - Faster startup: only the last 30 days of logs load at first. Dashboard and Data have a Load full history button, and picking an older dashboard range or stepping the day log back past 30 days loads it automatically. CSV export always includes the full history. Works offline.
 - Code splitting: Dashboard, Data, Summary and Settings load on demand as separate chunks, so the first load is smaller. The build writes /asset-manifest.json and the service worker precaches every chunk from it, so these screens still open offline even if they were never visited online.
+- Deleting a log entry, meal, ingredient or tracker no longer asks for confirmation: it's removed right away with a 5-second "Removed. Undo" toast. Undo restores the same documents (a meal comes back with its ingredients and its place in the layout). Works offline.
 ### Fixed
 - Nutrient and amount fields accept any decimal (e.g. 0.05); the browser no longer rejects values off a fixed step.
 - USDA imports keep full precision. Values per 100 g were rounded to whole numbers before conversion, so 0.5 mg became 0. Logged item nutrition and the per-unit/per-serving toggle no longer round to 2 or 4 decimal places.
