@@ -12,6 +12,7 @@ interface Props {
   onPrevDay: () => void;
   onNextDay: () => void;
   onDeleteLog: (log: Log) => void;
+  onEditLog: (log: Log) => void;
   onLogMeal: () => void;
   onLogIngredient: () => void;
   onLogWeight: () => void;
@@ -47,6 +48,7 @@ export const DayLog: React.FC<Props> = ({
   onPrevDay,
   onNextDay,
   onDeleteLog,
+  onEditLog,
   onLogMeal,
   onLogIngredient,
   onLogWeight,
@@ -118,6 +120,7 @@ export const DayLog: React.FC<Props> = ({
               log={log}
               weightUnit={weightUnit}
               onDelete={onDeleteLog}
+              onEdit={onEditLog}
             />
           ))}
         </div>

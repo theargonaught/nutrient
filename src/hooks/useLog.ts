@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   collection,
   setDoc,
+  updateDoc,
   deleteDoc,
   doc,
   query,
@@ -206,6 +207,18 @@ export const useLog = () => {
     [],
   );
 
+  // ── Update (edit an existing entry) ──────────────────────────────────────
+
+  const updateLog = useCallback((id: string, patch: Partial<Omit<Log, 'id' | 'timestamp'>> & { timestamp?: Date }) => {
+    const { timestamp, ...rest } = patch;
+    const data: Record<string, unknown> = { ...rest };
+    if (timestamp) data.timestamp = FsTimestamp.fromDate(timestamp);
+    // Firestore rejects undefined values.
+    for (const key of Object.keys(data)) if (data[key] === undefined) delete data[key];
+    syncWrite(updateDoc(doc(db, 'logs', id), data), 'Entry update');
+    toast.success('Entry updated');
+  }, []);
+
   // ── Delete ────────────────────────────────────────────────────────────────
 
   const deleteLog = useCallback(async (id: string): Promise<void> => {
@@ -220,6 +233,7 @@ export const useLog = () => {
     addMealLog,
     addIngredientLog,
     addWeightLog,
+    updateLog,
     deleteLog,
   };
 };

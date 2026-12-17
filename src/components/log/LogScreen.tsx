@@ -8,6 +8,7 @@ import { DayLog } from './DayLog';
 import { LogMealFlow } from './LogMealFlow';
 import { LogIngredientFlow } from './LogIngredientFlow';
 import { LogWeightForm } from './LogWeightForm';
+import { EditLogSheet } from './EditLogSheet';
 
 // ─── View state ────────────────────────────────────────────────────────────────
 
@@ -21,12 +22,13 @@ type View =
 
 export const LogScreen: React.FC = () => {
   const { weightUnit, pendingLogMealId, setPendingLogMealId } = useAppStore();
-  const { logs, isLoading, logsForDate, addMealLog, addIngredientLog, addWeightLog, deleteLog } =
+  const { logs, isLoading, logsForDate, addMealLog, addIngredientLog, addWeightLog, updateLog, deleteLog } =
     useLog();
   const { meals, variables, createMeal, updateMeal, isLoading: mealsLoading } = useMeals();
   const { ingredients, isLoading: ingredientsLoading } = useIngredients();
 
   const [view, setView] = useState<View>({ type: 'day' });
+  const [editingLog, setEditingLog] = useState<Log | null>(null);
 
   // A meal card's Log button: open that meal once its data has loaded.
   useEffect(() => {
@@ -139,6 +141,7 @@ export const LogScreen: React.FC = () => {
   // ── Day view ──
 
   return (
+    <>
     <DayLog
       date={currentDate}
       logs={dayLogs}
@@ -146,9 +149,23 @@ export const LogScreen: React.FC = () => {
       onPrevDay={prevDay}
       onNextDay={nextDay}
       onDeleteLog={handleDeleteLog}
+      onEditLog={setEditingLog}
       onLogMeal={() => setView({ type: 'log-meal' })}
       onLogIngredient={() => setView({ type: 'log-ingredient' })}
       onLogWeight={() => setView({ type: 'log-weight' })}
     />
+    {editingLog && (
+      <EditLogSheet
+        log={editingLog}
+        ingredients={ingredients}
+        weightUnit={weightUnit}
+        onClose={() => setEditingLog(null)}
+        onSave={(patch) => {
+          updateLog(editingLog.id, patch);
+          setEditingLog(null);
+        }}
+      />
+    )}
+    </>
   );
 };

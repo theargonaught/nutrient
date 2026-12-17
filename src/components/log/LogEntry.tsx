@@ -8,6 +8,7 @@ interface Props {
   log: Log;
   weightUnit: 'lbs' | 'kg';
   onDelete: (log: Log) => void;
+  onEdit: (log: Log) => void;
 }
 
 const fmt = (n: number) => Math.round(n);
@@ -22,7 +23,15 @@ const MacroChip: React.FC<{ label: string; value: number; color: string }> = ({
   </span>
 );
 
-export const LogEntry: React.FC<Props> = ({ log, weightUnit, onDelete }) => {
+export const LogEntry: React.FC<Props> = ({ log, weightUnit, onDelete, onEdit }) => {
+  const open = () => onEdit(log);
+  const tapProps = {
+    role: 'button',
+    tabIndex: 0,
+    onClick: open,
+    onKeyDown: (e: React.KeyboardEvent) => e.key === 'Enter' && open(),
+    title: 'Tap to edit',
+  };
   const [expanded, setExpanded] = useState(false);
 
   // ── Meal entry ─────────────────────────────────────────────────────────────
@@ -41,7 +50,7 @@ export const LogEntry: React.FC<Props> = ({ log, weightUnit, onDelete }) => {
           </div>
 
           {/* Content */}
-          <div className="flex-1 min-w-0">
+          <div className="flex-1 min-w-0 cursor-pointer" {...tapProps}>
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <p className="font-semibold text-gray-900 truncate">{log.mealName}</p>
@@ -62,7 +71,10 @@ export const LogEntry: React.FC<Props> = ({ log, weightUnit, onDelete }) => {
             {/* Expand toggle */}
             {allItems.length > 0 && (
               <button
-                onClick={() => setExpanded((e) => !e)}
+                onClick={(ev) => {
+                  ev.stopPropagation();
+                  setExpanded((e) => !e);
+                }}
                 className="flex items-center gap-1 text-xs text-gray-400 hover:text-gray-600 mt-2 transition"
               >
                 {expanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
@@ -115,7 +127,7 @@ export const LogEntry: React.FC<Props> = ({ log, weightUnit, onDelete }) => {
             <Apple className="w-4 h-4 text-green-600" />
           </div>
 
-          <div className="flex-1 min-w-0">
+          <div className="flex-1 min-w-0 cursor-pointer" {...tapProps}>
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <p className="font-semibold text-gray-900 truncate">{log.ingredientName}</p>
@@ -165,7 +177,7 @@ export const LogEntry: React.FC<Props> = ({ log, weightUnit, onDelete }) => {
             <Scale className="w-4 h-4 text-purple-600" />
           </div>
 
-          <div className="flex-1 min-w-0">
+          <div className="flex-1 min-w-0 cursor-pointer" {...tapProps}>
             <p className="font-semibold text-gray-900">{display}</p>
             <p className="text-xs text-gray-400">
               {secondary} · {formatLogTime(log.timestamp)}
