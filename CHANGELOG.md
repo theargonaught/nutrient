@@ -7,19 +7,25 @@ Items marked **(inferred)** were reconstructed from file dates, build backups or
 
 ## [Unreleased]
 
+## 2026-12-16 (second deploy)
+
+Deployed (commit `3b5093a`).
+
 ### Added
 - **Favorites:** star a meal template to pin it to the top (`favorite` field on the meal doc).
 - **Log button on each meal card:** jumps straight to the amounts screen for that template.
 - **Reorder meal templates:** long-press and drag. The order is saved in `settings/mealLayout` and works offline.
 - **Folders:** drop a card onto another to make a folder, tap the folder name to rename it, and drag a card out to remove it. A folder left with one card dissolves.
 - **Edit log entries:** tap an entry in the day log to change each ingredient's amount (any unit), a portion % that scales everything, the date and time, or the nutrients directly. Nutrients follow the calculated values until you override one, with a Reset to calculated link. Weight entries can be edited too.
-- Summary page (new nav tab): pick a date range to see daily averages for calories, macros and every tracked nutrient (with goals), the weight trend, days with nothing logged, breakfast/lunch/dinner gaps by time of day, and a day-by-day table. Print / Save PDF button gives a clean printout without the nav bar.
+- **Summary page** (new nav tab): pick a date range to see daily averages for calories, macros and every tracked nutrient (with goals), the weight trend, days with nothing logged, breakfast/lunch/dinner gaps by time of day, and a day-by-day table. Print / Save PDF button gives a clean printout without the nav bar.
+
 ### Changed
 - "Library" is now called "Ingredients" in the nav, headings, home screen and messages.
 - **Meal templates page redesigned:** compact cards (name and calories, 2 per row on phones). Tap a card for its full nutrients and ingredients, plus Log, Edit and Delete.
-- Faster startup: only the last 30 days of logs load at first. Dashboard and Data have a Load full history button, and picking an older dashboard range or stepping the day log back past 30 days loads it automatically. CSV export always includes the full history. Works offline.
-- Code splitting: Dashboard, Data, Summary and Settings load on demand as separate chunks, so the first load is smaller. The build writes /asset-manifest.json and the service worker precaches every chunk from it, so these screens still open offline even if they were never visited online.
-- Deleting a log entry, meal, ingredient or tracker no longer asks for confirmation: it's removed right away with a 5-second "Removed. Undo" toast. Undo restores the same documents (a meal comes back with its ingredients and its place in the layout). Works offline.
+- **Faster startup:** only the last 30 days of logs load at first. Dashboard and Data have a Load full history button, and picking an older dashboard range or stepping the day log back past 30 days loads it automatically. CSV export always includes the full history. Works offline.
+- **Code splitting:** Dashboard, Data, Summary and Settings load on demand as separate chunks, so the first load is smaller. The build writes /asset-manifest.json and the service worker precaches every chunk from it, so these screens still open offline even if they were never visited online.
+- **Undo instead of confirm:** deleting a log entry, meal, ingredient or tracker no longer asks for confirmation: it's removed right away with a 5-second "Removed. Undo" toast. Undo restores the same documents (a meal comes back with its ingredients and its place in the layout). Works offline.
+
 ### Fixed
 - Nutrient and amount fields accept any decimal (e.g. 0.05); the browser no longer rejects values off a fixed step.
 - USDA imports keep full precision. Values per 100 g were rounded to whole numbers before conversion, so 0.5 mg became 0. Logged item nutrition and the per-unit/per-serving toggle no longer round to 2 or 4 decimal places.

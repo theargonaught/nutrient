@@ -14,16 +14,18 @@ Nutrient is a private, single-user nutrition and weight tracker for Nate. You bu
 
 ## Current state
 
-**Live:** https://nutrient-2026.web.app (Firebase Hosting, project `nutrient-2026`). Last deploy 2026-12-16, commit `f7c6d47` (offline mode).
+**Live:** https://nutrient-2026.web.app (Firebase Hosting, project `nutrient-2026`). Last deploy 2026-12-16 (evening), commit `3b5093a` (the 8-item batch: decimals, Ingredients rename, meal page redesign, editing logs, faster loading, Summary, code splitting, undo).
 
 **What works:**
 - Sign-in with email and password, locked to one account. The account's email is set in `firestore.rules`.
-- **Ingredient library:** manual entry, USDA FoodData Central search, custom nutrients, serving size, and an optional "1 cup weighs X g" field so the same ingredient can be measured by weight or volume.
-- **Meal templates (the UI still calls them "meals"):** ingredients with default amounts. Unchecked ingredients are optional add-ins.
-- **Logging:** meals and single ingredients, entered in any unit with fractions or a slider. Add-ins are one tap, and ingredients can be added on the fly while logging a meal. Weight logging is in lbs or kg.
+- **Ingredients (formerly "Library"):** manual entry, USDA FoodData Central search, custom nutrients, serving size, and an optional "1 cup weighs X g" field so the same ingredient can be measured by weight or volume.
+- **Meal templates (the UI still calls them "meals"):** ingredients with default amounts. Unchecked ingredients are optional add-ins. Compact 2-per-row cards with a star (favorites first), a Log button, long-press drag to reorder, and Android-style folders (drop one card on another).
+- **Logging:** meals and single ingredients, entered in any unit with fractions or a slider. Add-ins are one tap, and ingredients can be added on the fly while logging a meal. Weight logging is in lbs or kg. Tap an entry to edit its amounts, portion, date/time or nutrients. Deletes are instant with a 5-second Undo.
 - **Dashboard:** configurable trackers (built-in and custom nutrients), a date range picker and a weight chart.
-- **Data:** CSV/TSV export of logs.
-- **Offline:** the app opens with no connection, data is cached on the device, and changes sync on reconnect. It's installable as an app.
+- **Summary:** date-range report with daily averages, weight trend and logging gaps; prints / saves to PDF.
+- **Data:** CSV/TSV export of logs (always the full history).
+- **Startup** loads only the last 30 days of logs; older history loads on demand.
+- **Offline:** the app opens with no connection, data is cached on the device, and changes sync on reconnect. It's installable as an app. Nate confirmed it works on his phone (2026-12-16).
 
 **Gap to the goal:** the current meal templates are really recipes (ingredients only). There's no "recipe" naming yet, and a meal can't be built from recipes plus ingredients.
 
@@ -31,15 +33,18 @@ Nutrient is a private, single-user nutrition and weight tracker for Nate. You bu
 
 ## In progress
 
-**Offline mode (Next up #1):** deployed 2026-12-16. Checked on the live site in headless Chrome: the service worker takes control, the app is installable, there are no CSP errors and it loads offline. Remaining:
-- Nate verifies on his phone while signed in: install it (Chrome: menu → Install app; iPhone Safari: Share → Add to Home Screen), turn on airplane mode, open it, log something, then reconnect and check it synced.
-- Claude can't test the signed-in offline path; it needs Nate's login.
+Nothing in progress. The 8-item batch from 2026-12-16 is deployed. It was tested in a local harness with mocked data, not signed in; Nate should click through on his phone:
+- Meals page: drag, folders, star, Log button.
+- Tap a log entry to edit it.
+- Delete then Undo.
+- Summary → Print / Save PDF.
+- "Load full history" on Dashboard/Data.
 
 ## Next up
 
 In Nate's order:
 
-1. **Offline mode:** deployed; waiting on Nate's on-phone check (see In progress).
+1. ~~**Offline mode.**~~ Done; Nate confirmed on his phone 2026-12-16.
 2. **CSV import.**
 3. ~~**Docs refresh.**~~ Done 2026-12-15: README and GETTING_STARTED rewritten, BUILD_SUMMARY marked historical.
 4. **Cup weights:** fill in "1 cup weighs X g" on existing ingredients (milk, cereals, etc.). This is data entry in the app. Also re-save older meal cards so their amounts show in friendly units.
@@ -76,7 +81,12 @@ In Nate's order:
 - **Logs before 2026-12-13** have no `amount` field. Their `quantity` is in the ingredient's base unit, and the display code handles both.
 - **Internal names.** Meal templates are stored in Firestore as `meals` plus `variables` (one per ingredient row). A UI rename to "recipe" doesn't need to rename the collections.
 - **Lint.** `npm run lint` reports 2 errors that predate the recent work: `AuthScreen.tsx` uses `any`, and `NavBar.tsx` has an unused `error` variable.
-- **Bundle size.** The build warns about a JS chunk over 500 kB. Harmless for now.
+- **Bundle size.** The main chunk is ~760 kB (mostly Firebase), so the build warns about a chunk over 500 kB. Dashboard, Data, Summary and Settings are lazy chunks (`React.lazy` in `src/components/Screens.tsx`).
+- **Lazy chunks and offline.** The `assetManifest` plugin in `vite.config.ts` writes `dist/asset-manifest.json` listing every `/assets/*` file. `sw.js` precaches all of them and prunes only what's in neither that list nor `index.html`. If the list can't be fetched (Hosting's `**` rewrite returns `index.html`, which fails JSON parsing), it skips pruning. Don't remove the plugin, or lazy screens break offline.
+- **Recent-window logs.** `useLog` subscribes only to logs from the last 30 days (`RECENT_DAYS`, `where('timestamp','>=',...)`) until `loadFullHistory()` sets `logHistoryFull` in the app store. Anything needing all logs must call `loadFullHistory()` (Dashboard, Summary and LogScreen do this when their range goes older) or use `fetchAllLogs()` (CSV export).
+- **Meal layout.** Card order and folders live in one doc, `settings/mealLayout` (`items: MealLayoutItem[]`). `normalizeLayout` (`src/utils/mealLayout.ts`) reconciles it with the actual meals: it drops deleted ones, appends new ones and floats favorites. Drag is custom (`src/hooks/useTileDrag.ts`, pointer events plus long-press), with no library.
+- **Undo deletes.** `removeWithUndo` (`src/utils/undoDelete.tsx`) deletes at once and restores the same docs under the same ids on Undo. Hooks' delete functions now take the whole object (log/meal/ingredient/tracker), not an id.
+- **UI testing without login.** Claude tests components in a throwaway Vite harness in the session scratchpad. It aliases the data hooks and `config/firebase` to mocks and drives the page with puppeteer-core (touch events at phone size). It isn't committed; rebuild it if needed.
 - **No automated tests.** UI changes can't be clicked through by Claude without the owner's login, so verify by hand after deploys.
 
 ## How to run, build, and deploy
@@ -92,6 +102,21 @@ npx firebase deploy --only hosting --project nutrient-2026
 To confirm a deploy, compare the `assets/index-*.js` name in the live page with the one in `dist/assets/`.
 
 ## Session log
+
+### 2026-12-16 (evening)
+- **Done:** Nate confirmed offline works on his phone. Built and deployed his 8-item list, one commit each:
+  1. Any-decimal inputs and full-precision USDA values (`21fdc44`).
+  2. "Library" → "Ingredients" (`458b837`).
+  3. Meal page redesign with favorites, Log button, drag reorder and folders (`42be9c6`).
+  4. Editing log entries (`99d2bff`).
+  5. 30-day initial log load with full history on demand (`7734b6f`).
+  6. Summary page with print/PDF (`788807f`).
+  7. Lazy-loaded screens, with the service worker precaching all chunks (`259e28f`).
+  8. Undo toasts instead of confirm() (`3b5093a`).
+  Verified live: the bundle hash matches, all chunks are precached, a lazy chunk loads offline and the app reloads offline.
+- **Decided:** Summary "meals with nothing logged" uses time-of-day slots (breakfast 4–11am, lunch 11am–4pm, dinner after 4pm), since templates no longer have fixed categories. Daily averages are over days with food logged; empty days are listed separately.
+- TODO: ask Nate — are those meal-time windows right for him?
+- **Left off:** Nate to click through the new features signed in (see In progress). Next: CSV import.
 
 ### 2026-12-16
 - **Done:** deployed offline mode (`f7c6d47`). Verified on the live site: `sw.js` is served no-cache, `/assets/**` are immutable, the service worker controls the page, the app is installable with no CSP or console errors, and it loads offline.
