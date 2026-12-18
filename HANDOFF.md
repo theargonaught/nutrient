@@ -61,6 +61,9 @@ In Nate's order:
 - TODO: ask Nate — **Recipes → meals data model.** When a meal includes a recipe, should logging it let you adjust the recipe's individual ingredients, or only the recipe's overall portion?
 - TODO: ask Nate — **Habit tracker merge.** Which app is it, and does it also use Firebase? This affects whether to keep data shapes compatible.
 
+**Decided 2026-12-17:**
+- Summary meal-time windows confirmed: breakfast 4–11am, lunch 11am–4pm, dinner after 4pm.
+
 **Decided 2026-12-15:**
 - AI label scanner removed entirely (code, cost popup, env var, CSP, SDK).
 - USDA as a data source is fine; README updated to say so.
@@ -115,7 +118,6 @@ To confirm a deploy, compare the `assets/index-*.js` name in the live page with 
   8. Undo toasts instead of confirm() (`3b5093a`).
   Verified live: the bundle hash matches, all chunks are precached, a lazy chunk loads offline and the app reloads offline.
 - **Decided:** Summary "meals with nothing logged" uses time-of-day slots (breakfast 4–11am, lunch 11am–4pm, dinner after 4pm), since templates no longer have fixed categories. Daily averages are over days with food logged; empty days are listed separately.
-- TODO: ask Nate — are those meal-time windows right for him?
 - **Left off:** Nate to click through the new features signed in (see In progress). Next: CSV import.
 
 ### 2026-12-16
