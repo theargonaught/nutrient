@@ -18,9 +18,13 @@ Items marked **(inferred)** were reconstructed from file dates, build backups or
 - Data screen copy no longer mentions doctors or medical software.
 - USDA prefill keeps USDA's own measure (e.g. 1/2 cup = 122 g, 2 tbsp = 32 g), preferring cups, instead of converting everything to a per-cup figure.
 - Ingredients CSV export/import includes a Volume weight column (e.g. 3/4 cup = 28 g).
+- README and GETTING_STARTED rewritten for the current app: Ingredients, meal templates with favorites/folders/drag, editing entries, Undo, Summary page, CSV import/export, cup weights, offline use and installing on a phone, the 30-day startup window, project structure and data model.
 ### Fixed
 - Editing a meal entry that has no ingredient breakdown (e.g. an imported one) keeps its totals instead of showing zeros.
 - Saving an ingredient without touching its volume weight no longer rounds its stored density.
+
+### Removed
+- BUILD_SUMMARY.md: the original May 2026 scaffold plan, fully outdated (its history is in this changelog).
 
 ## 2026-12-16 (second deploy)
 
