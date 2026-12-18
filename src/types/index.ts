@@ -13,6 +13,12 @@ export interface Nutrition {
   [key: string]: number;
 }
 
+export interface VolumeWeight {
+  amount: number;
+  unit: 'cup' | 'tbsp' | 'tsp' | 'fl oz' | 'ml';
+  grams: number;
+}
+
 export interface Ingredient {
   id: string;
   name: string;
@@ -25,6 +31,11 @@ export interface Ingredient {
    * its baseUnit is a volume and vice versa. null / undefined = unknown.
    */
   gramsPerMl?: number | null;
+  /**
+   * The weight-of-a-volume reference as entered, e.g. 3/4 cup = 28 g, kept so
+   * the form shows it back the same way. gramsPerMl is derived from it.
+   */
+  volumeWeight?: VolumeWeight | null;
   perUnit: Nutrition;
   labelIngredients: string | null;
   imageUrl: string | null;

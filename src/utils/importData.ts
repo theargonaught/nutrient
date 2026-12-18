@@ -5,7 +5,7 @@
 import { Ingredient, Log, Nutrition, NutrientDef } from '../types';
 import { detectDelimiter, parseDelimited } from './csv';
 import { BASE_NUTRIENT_KEYS, slugifyNutrientName } from './nutrients';
-import { SERVING, UNITS, parseAmount, toBase, baseUnitsPer } from './units';
+import { SERVING, UNITS, VOLUME_UNITS, VolumeUnit, parseAmount, toBase, baseUnitsPer } from './units';
 
 export type ImportKind = 'logs' | 'ingredients';
 
@@ -124,6 +124,19 @@ export function normalizeUnit(text: string): string | null {
   };
   const u = aliases[t] ?? t;
   return u === SERVING || u in UNITS ? u : null;
+}
+
+/** "3/4 cup = 28 g" → { amount, unit, grams }; blank → null. */
+export function parseVolumeWeight(text: string): { amount: number; unit: VolumeUnit; grams: number } | null {
+  if (!text) return null;
+  const m = text.match(/^(.+?)\s*([A-Za-z. ]+?)\s*=\s*([\d.,]+)\s*g$/i);
+  const amount = m ? parseAmount(m[1]) : null;
+  const unit = m ? normalizeUnit(m[2]) : null;
+  const grams = m ? Number(m[3].replace(',', '.')) : NaN;
+  if (!m || amount === null || amount <= 0 || !unit || !(VOLUME_UNITS as readonly string[]).includes(unit) || !(grams > 0)) {
+    throw new RowError(`Volume weight "${text}" should look like 3/4 cup = 28 g`);
+  }
+  return { amount, unit: unit as VolumeUnit, grams };
 }
 
 // ─── Custom nutrients ("Sodium (mg)=230; Caffeine (mg)=95") ────────────────────
@@ -355,7 +368,11 @@ function planIngredients(header: string[], data: string[][], ctx: ImportContext)
         throw new RowError(`Base unit "${unitText}" should be one of ${INGREDIENT_BASE_UNITS.join(', ')}`);
       }
       const servingSize = parseNum(col('serving size'), 'Serving size');
-      const gramsPerMl = parseNum(col('grams per ml', 'density (g/ml)'), 'Grams per mL');
+      let gramsPerMl = parseNum(col('grams per ml', 'density (g/ml)'), 'Grams per mL');
+      const volumeWeight = parseVolumeWeight(col('volume weight'));
+      if (gramsPerMl === null && volumeWeight) {
+        gramsPerMl = Number((volumeWeight.grams / (volumeWeight.amount * UNITS[volumeWeight.unit].factor)).toPrecision(12));
+      }
       if (servingSize === 0) throw new RowError('Serving size must be more than 0');
       if (gramsPerMl === 0) throw new RowError('Grams per mL must be more than 0');
       const perUnit = nutritionFrom(
@@ -390,6 +407,7 @@ function planIngredients(header: string[], data: string[][], ctx: ImportContext)
           baseUnit,
           servingSize,
           gramsPerMl,
+          volumeWeight,
           perUnit,
           labelIngredients: col('label ingredients') || null,
           imageUrl: null,

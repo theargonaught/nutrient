@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { useIngredients } from '../hooks/useIngredients';
 import { Ingredient } from '../types';
-import { Plus, Edit2, Trash2, Search, X } from 'lucide-react';
+import { Plus, Edit2, Trash2, Search, X, Scale } from 'lucide-react';
+import { volumeWeightText } from '../utils/ingredientForm';
 import { AddIngredientForm } from './AddIngredientForm';
 import { EditIngredientForm } from './EditIngredientForm';
 
@@ -10,11 +11,17 @@ export const LibraryScreen: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [showAddForm, setShowAddForm] = useState(false);
   const [selectedIngredient, setSelectedIngredient] = useState<Ingredient | null>(null);
+  const [missingOnly, setMissingOnly] = useState(false);
 
-  // Filter ingredients by search query
+  /** Measured by weight or volume but can't convert between them yet. */
+  const needsVolumeWeight = (ing: Ingredient) => ing.baseUnit !== 'piece' && !(ing.gramsPerMl && ing.gramsPerMl > 0);
+  const missingCount = ingredients.filter(needsVolumeWeight).length;
+
+  // Filter ingredients by search query (and optionally to those missing a volume weight)
   const filteredIngredients = ingredients.filter((ing) =>
-    ing.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    (ing.brand && ing.brand.toLowerCase().includes(searchQuery.toLowerCase()))
+    (!missingOnly || needsVolumeWeight(ing)) &&
+    (ing.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (ing.brand && ing.brand.toLowerCase().includes(searchQuery.toLowerCase())))
   );
 
   const handleDelete = (ingredient: Ingredient) => deleteIngredient(ingredient);
@@ -77,13 +84,24 @@ export const LibraryScreen: React.FC = () => {
             </button>
           )}
         </div>
+        {missingCount > 0 && (
+          <label className="inline-flex items-center gap-2 mt-3 text-sm text-gray-600 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={missingOnly}
+              onChange={(e) => setMissingOnly(e.target.checked)}
+              className="w-4 h-4 rounded border-gray-300 text-blue-600"
+            />
+            Only show ingredients without a cup/volume weight ({missingCount})
+          </label>
+        )}
       </div>
 
       {/* Ingredients List */}
       {filteredIngredients.length === 0 ? (
         <div className="bg-white rounded-lg shadow p-8 text-center">
           <p className="text-gray-600 mb-4">
-            {searchQuery ? 'No ingredients match your search.' : 'No ingredients yet. Add one to get started!'}
+            {searchQuery || missingOnly ? 'No ingredients match.' : 'No ingredients yet. Add one to get started!'}
           </p>
           {!searchQuery && (
             <button
@@ -116,6 +134,12 @@ export const LibraryScreen: React.FC = () => {
                   <div>Carbs: {ingredient.perUnit.carbohydrates_g}g</div>
                   <div>Fiber: {ingredient.perUnit.fiber_g}g</div>
                 </div>
+                {ingredient.baseUnit !== 'piece' && (
+                  <p className={`flex items-center gap-1.5 mt-2 text-xs ${volumeWeightText(ingredient) ? 'text-gray-600' : 'text-amber-700'}`}>
+                    <Scale className="w-3.5 h-3.5" />
+                    {volumeWeightText(ingredient) ?? 'No cup/volume weight: tap Edit to add one'}
+                  </p>
+                )}
               </div>
 
               <div className="flex gap-2">

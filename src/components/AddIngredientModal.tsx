@@ -4,7 +4,7 @@ import { useIngredients } from '../hooks/useIngredients';
 import { Ingredient } from '../types';
 import { CustomNutrientRow } from './CustomNutrientsEditor';
 import { IngredientFormFields } from './IngredientFormFields';
-import { emptyIngredientFormData, densityFromForm } from '../utils/ingredientForm';
+import { emptyIngredientFormData, densityFromForm, volumeWeightFromForm } from '../utils/ingredientForm';
 import { UsdaFoodSearch } from './UsdaFoodSearch';
 
 interface Props {
@@ -56,6 +56,7 @@ export const AddIngredientModal: React.FC<Props> = ({ initialName = '', onCreate
       baseUnit: formData.baseUnit,
       servingSize: formData.servingSize > 0 ? formData.servingSize : null,
         gramsPerMl: densityFromForm(formData),
+        volumeWeight: volumeWeightFromForm(formData),
       perUnit: {
         calories: formData.calories / divisor,
         protein_g: formData.protein_g / divisor,
@@ -118,6 +119,7 @@ export const AddIngredientModal: React.FC<Props> = ({ initialName = '', onCreate
             </button>
 
             <IngredientFormFields
+              onPatch={(patch) => setFormData((prev) => ({ ...prev, ...patch }))}
               formData={formData}
               onText={handleText}
               onNum={handleNum}

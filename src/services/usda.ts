@@ -1,5 +1,5 @@
 import { IngredientFormData, baseUnits } from '../utils/ingredientForm';
-import { parseVolumeMeasure, UNITS } from '../utils/units';
+import { parseVolumeMeasure, VolumeUnit } from '../utils/units';
 
 const SEARCH_URL = 'https://api.nal.usda.gov/fdc/v1/foods/search';
 const FOOD_URL = 'https://api.nal.usda.gov/fdc/v1/food';
@@ -124,8 +124,10 @@ export function mapUsdaFoodToFormData(food: UsdaFood): IngredientFormData {
 
 // ── Weight ↔ volume ──────────────────────────────────────────────────────────
 
-type Density = Pick<IngredientFormData, 'densityGrams' | 'densityUnit'>;
-const NO_DENSITY: Density = { densityGrams: 0, densityUnit: 'cup' };
+type Density = Pick<IngredientFormData, 'densityAmount' | 'densityUnit' | 'densityGrams'>;
+const NO_DENSITY: Density = { densityAmount: 1, densityUnit: 'cup', densityGrams: 0 };
+/** Which household measure to prefer when USDA lists several. */
+const UNIT_PREFERENCE: VolumeUnit[] = ['cup', 'tbsp', 'tsp', 'fl oz', 'ml'];
 
 /** Branded label: a gram serving size + household text like "3/4 cup" gives the density directly. */
 function brandedDensity(food: UsdaFood): Density {
@@ -133,7 +135,7 @@ function brandedDensity(food: UsdaFood): Density {
   if (!food.servingSize || unit !== 'g' || !food.householdServingFullText) return NO_DENSITY;
   const measure = parseVolumeMeasure(food.householdServingFullText);
   if (!measure) return NO_DENSITY;
-  return { densityGrams: clean(food.servingSize / measure.amount), densityUnit: measure.unit };
+  return { densityAmount: measure.amount, densityUnit: measure.unit, densityGrams: clean(food.servingSize) };
 }
 
 interface UsdaPortion {
@@ -154,17 +156,19 @@ export async function fetchUsdaDensity(fdcId: number): Promise<Density> {
     const res = await fetch(`${FOOD_URL}/${fdcId}?api_key=${encodeURIComponent(getApiKey())}`);
     if (!res.ok) return NO_DENSITY;
     const data = (await res.json()) as { foodPortions?: UsdaPortion[] };
+    const found: Density[] = [];
     for (const p of data.foodPortions ?? []) {
       if (!p.gramWeight) continue;
       const unitName = p.measureUnit?.name && p.measureUnit.name !== 'undetermined' ? p.measureUnit.name : '';
       const text = [unitName, p.modifier, p.portionDescription].filter(Boolean).join(' ');
       const measure = parseVolumeMeasure(text);
       if (!measure) continue;
-      const amount = (p.amount && p.amount > 0 ? p.amount : 1) * measure.amount;
-      // Normalise to a cup where possible — easiest to sanity-check in the form.
-      const gramsPerMl = p.gramWeight / (amount * UNITS[measure.unit].factor);
-      return { densityGrams: clean(gramsPerMl * UNITS.cup.factor), densityUnit: 'cup' };
+      const amount = clean((p.amount && p.amount > 0 ? p.amount : 1) * measure.amount);
+      found.push({ densityAmount: amount, densityUnit: measure.unit, densityGrams: clean(p.gramWeight) });
     }
+    // Keep USDA's own measure (e.g. "1 tbsp = 16 g"), preferring cups.
+    found.sort((a, b) => UNIT_PREFERENCE.indexOf(a.densityUnit) - UNIT_PREFERENCE.indexOf(b.densityUnit));
+    if (found[0]) return found[0];
   } catch {
     // ignore — density is optional
   }

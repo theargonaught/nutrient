@@ -6,7 +6,7 @@ import { customEntries } from '../utils/nutrients';
 import { ArrowLeft } from 'lucide-react';
 import { CustomNutrientRow } from './CustomNutrientsEditor';
 import { IngredientFormFields } from './IngredientFormFields';
-import { baseUnits, densityFromForm, densityToForm } from '../utils/ingredientForm';
+import { baseUnits, densityFromForm, densityToForm, volumeWeightFromForm, sameDensity } from '../utils/ingredientForm';
 
 interface EditIngredientFormProps {
   ingredient: Ingredient;
@@ -34,6 +34,7 @@ export const EditIngredientForm: React.FC<EditIngredientFormProps> = ({ ingredie
     labelIngredients: ingredient.labelIngredients || '',
     ...densityToForm(ingredient),
   });
+  const [initialDensity] = useState(() => densityToForm(ingredient));
   const [customNutrients, setCustomNutrients] = useState<CustomNutrientRow[]>([]);
 
   // Seed custom nutrient rows from this ingredient's perUnit the first time
@@ -101,7 +102,10 @@ export const EditIngredientForm: React.FC<EditIngredientFormProps> = ({ ingredie
         brand: formData.brand.trim() || null,
         baseUnit: formData.baseUnit as typeof baseUnits[number],
         servingSize: formData.servingSize > 0 ? formData.servingSize : null,
-        gramsPerMl: densityFromForm(formData),
+        // Unchanged fields keep the stored values exactly (no rounding drift).
+        ...(sameDensity(formData, initialDensity)
+          ? {}
+          : { gramsPerMl: densityFromForm(formData), volumeWeight: volumeWeightFromForm(formData) }),
         perUnit: {
           calories: formData.calories / divisor,
           protein_g: formData.protein_g / divisor,
@@ -139,6 +143,7 @@ export const EditIngredientForm: React.FC<EditIngredientFormProps> = ({ ingredie
 
         <form onSubmit={handleSubmit} className="space-y-6">
           <IngredientFormFields
+              onPatch={(patch) => setFormData((prev) => ({ ...prev, ...patch }))}
             formData={formData}
             onText={handleText}
             onNum={handleNum}

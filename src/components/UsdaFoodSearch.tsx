@@ -9,9 +9,19 @@ interface Props {
   initialQuery?: string;
   onSelect: (data: IngredientFormData) => void;
   onBack: () => void;
+  /** Text of the back link. */
+  backLabel?: string;
+  /** Toast after picking; null for none. */
+  successMessage?: string | null;
 }
 
-export const UsdaFoodSearch: React.FC<Props> = ({ initialQuery = '', onSelect, onBack }) => {
+export const UsdaFoodSearch: React.FC<Props> = ({
+  initialQuery = '',
+  onSelect,
+  onBack,
+  backLabel = 'Back to manual entry',
+  successMessage = 'Pre-filled from USDA — review before saving',
+}) => {
   const [query, setQuery] = useState(initialQuery);
   const [results, setResults] = useState<UsdaFood[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -64,7 +74,7 @@ export const UsdaFoodSearch: React.FC<Props> = ({ initialQuery = '', onSelect, o
       setPicking(null);
     }
     onSelect(data);
-    toast.success('Pre-filled from USDA — review before saving');
+    if (successMessage) toast.success(successMessage);
   };
 
   return (
@@ -75,7 +85,7 @@ export const UsdaFoodSearch: React.FC<Props> = ({ initialQuery = '', onSelect, o
         className="flex items-center gap-2 text-blue-600 hover:text-blue-700 font-medium mb-4 transition text-sm"
       >
         <ArrowLeft className="w-4 h-4" />
-        Back to manual entry
+        {backLabel}
       </button>
 
       <div className="relative mb-4">

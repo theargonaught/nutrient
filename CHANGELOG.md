@@ -10,13 +10,17 @@ Items marked **(inferred)** were reconstructed from file dates, build backups or
 ### Added
 - **CSV import** on the Data screen: import log entries or ingredients from CSV/TSV in the same format as the exports, so an export can be imported back. A preview shows new rows, duplicates skipped and any errors by line number before anything is saved. Duplicates are matched by ID or by content (type, minute, name and calories; weight; ingredient name and brand). Import writes go through the offline cache like every other write; offline, the preview warns that duplicates were only checked against data on the device.
 - **Ingredients export** (CSV) on the Data screen.
-
+- **Cup weights, any amount:** an ingredient's weight-of-a-volume can be entered as printed on labels, e.g. 3/4 cup = 28 g or 2 tbsp = 32 g (fractions allowed). It's stored as entered (`volumeWeight`) plus the derived density, and lets you log by cups, tbsp, tsp, fl oz or ml with nutrients converted correctly.
+- **Find in USDA** button next to the volume weight: search USDA and copy just the household measure onto an existing ingredient.
+- Ingredients list shows each ingredient's volume weight, flags ones without it, and has a filter for them.
 ### Changed
 - Log export keeps full precision and adds Other nutrients (custom nutrients like Sodium (mg)=230), Amount, Unit, Base quantity and ID columns. Old 14-column exports still import.
 - Data screen copy no longer mentions doctors or medical software.
-
+- USDA prefill keeps USDA's own measure (e.g. 1/2 cup = 122 g, 2 tbsp = 32 g), preferring cups, instead of converting everything to a per-cup figure.
+- Ingredients CSV export/import includes a Volume weight column (e.g. 3/4 cup = 28 g).
 ### Fixed
 - Editing a meal entry that has no ingredient breakdown (e.g. an imported one) keeps its totals instead of showing zeros.
+- Saving an ingredient without touching its volume weight no longer rounds its stored density.
 
 ## 2026-12-16 (second deploy)
 
