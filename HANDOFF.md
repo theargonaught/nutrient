@@ -2,7 +2,7 @@
 
 Read this first. It's the running record of where the project stands. Update it at the end of every session; see `CLAUDE.md`. Finished changes are listed in [CHANGELOG.md](./CHANGELOG.md).
 
-_Last updated: 2026-12-16_
+_Last updated: 2026-12-17_
 
 ## Project goal
 
@@ -14,47 +14,44 @@ Nutrient is a private, single-user nutrition and weight tracker for Nate. You bu
 
 ## Current state
 
-**Live:** https://nutrient-2026.web.app (Firebase Hosting, project `nutrient-2026`). Last deploy 2026-12-16 (evening), commit `3b5093a` (the 8-item batch: decimals, Ingredients rename, meal page redesign, editing logs, faster loading, Summary, code splitting, undo).
+**Live:** https://nutrient-2026.web.app (Firebase Hosting, project `nutrient-2026`). Last deploy 2026-12-17, commit `d5585f0` (CSV import, cup weights, docs refresh). Before that, 2026-12-16 `3b5093a` (decimals, Ingredients rename, meal page redesign, editing logs, faster loading, Summary, code splitting, undo).
 
 **What works:**
 - Sign-in with email and password, locked to one account. The account's email is set in `firestore.rules`.
-- **Ingredients (formerly "Library"):** manual entry, USDA FoodData Central search, custom nutrients, serving size, and an optional "1 cup weighs X g" field so the same ingredient can be measured by weight or volume.
+- **Ingredients (formerly "Library"):** manual entry, USDA FoodData Central search, custom nutrients, serving size, and an optional weight-of-a-volume entered as on labels ("3/4 cup = 28 g"), so the same ingredient can be measured by weight or by cups/tbsp/tsp/fl oz/ml. "Find in USDA" fills it in on existing ingredients, and the list flags (and can filter to) ingredients without one.
 - **Meal templates (the UI still calls them "meals"):** ingredients with default amounts. Unchecked ingredients are optional add-ins. Compact 2-per-row cards with a star (favorites first), a Log button, long-press drag to reorder, and Android-style folders (drop one card on another).
 - **Logging:** meals and single ingredients, entered in any unit with fractions or a slider. Add-ins are one tap, and ingredients can be added on the fly while logging a meal. Weight logging is in lbs or kg. Tap an entry to edit its amounts, portion, date/time or nutrients. Deletes are instant with a 5-second Undo.
 - **Dashboard:** configurable trackers (built-in and custom nutrients), a date range picker and a weight chart.
 - **Summary:** date-range report with daily averages, weight trend and logging gaps; prints / saves to PDF.
-- **Data:** CSV/TSV export of logs (always the full history).
+- **Data:** CSV/TSV export of logs (always the full history), CSV export of ingredients, and import of either (preview with new/duplicate/error counts, dedupe, offline-safe).
 - **Startup** loads only the last 30 days of logs; older history loads on demand.
 - **Offline:** the app opens with no connection, data is cached on the device, and changes sync on reconnect. It's installable as an app. Nate confirmed it works on his phone (2026-12-16).
 
 **Gap to the goal:** the current meal templates are really recipes (ingredients only). There's no "recipe" naming yet, and a meal can't be built from recipes plus ingredients.
 
-**Not built:** CSV import, barcode scanning.
+**Not built:** barcode scanning.
 
 ## In progress
 
-Nothing in progress. The 8-item batch from 2026-12-16 is deployed. It was tested in a local harness with mocked data, not signed in; Nate should click through on his phone:
-- Meals page: drag, folders, star, Log button.
-- Tap a log entry to edit it.
-- Delete then Undo.
-- Summary → Print / Save PDF.
-- "Load full history" on Dashboard/Data.
+Nothing in progress. Everything through 2026-12-17 is deployed. New features were tested in a local harness with mocked data, not signed in. Nate to check on his phone:
+- From 2026-12-16: Meals page (drag, folders, star, Log button), tap a log entry to edit it, delete then Undo, Summary → Print / Save PDF, "Load full history".
+- From 2026-12-17: Data → export ingredients and log CSV, then import the same files back (should report all duplicates, 0 new). Ingredients → edit one, set "3/4 cup = 28 g" or use "Find in USDA", then log it by cups/tbsp.
 
 ## Next up
 
-In Nate's order:
+Nate's list is done:
 
 1. ~~**Offline mode.**~~ Done; Nate confirmed on his phone 2026-12-16.
-2. **CSV import.**
-3. ~~**Docs refresh.**~~ Done 2026-12-15: README and GETTING_STARTED rewritten, BUILD_SUMMARY marked historical.
-4. **Cup weights:** fill in "1 cup weighs X g" on existing ingredients (milk, cereals, etc.). This is data entry in the app. Also re-save older meal cards so their amounts show in friendly units.
+2. ~~**CSV import.**~~ Done 2026-12-17.
+3. ~~**Docs refresh.**~~ Done again 2026-12-17: README and GETTING_STARTED rewritten for the current app; BUILD_SUMMARY deleted.
+4. ~~**Cup weights (feature).**~~ Done 2026-12-17. What's left is data entry in the app: Ingredients → tick "Only show ingredients without a cup/volume weight", then Edit → "Find in USDA" or type the label's measure. Also re-save older meal cards so their amounts show in friendly units.
 
 **Later / nice-to-have:**
 - Barcode scan that looks up USDA branded foods.
 
 **Goal work, not yet scheduled:**
 - Rename "meal" → "recipe" in the UI, then add meals built from recipes plus ingredients, with default portions and slider overrides.
-- TODO: ask Nate — where do these rank against the list above?
+- TODO: ask Nate — what's next now the list is done: barcode scanning, the recipes → meals goal work, or something else?
 
 ## Open questions / decisions needed
 
@@ -89,6 +86,9 @@ In Nate's order:
 - **Recent-window logs.** `useLog` subscribes only to logs from the last 30 days (`RECENT_DAYS`, `where('timestamp','>=',...)`) until `loadFullHistory()` sets `logHistoryFull` in the app store. Anything needing all logs must call `loadFullHistory()` (Dashboard, Summary and LogScreen do this when their range goes older) or use `fetchAllLogs()` (CSV export).
 - **Meal layout.** Card order and folders live in one doc, `settings/mealLayout` (`items: MealLayoutItem[]`). `normalizeLayout` (`src/utils/mealLayout.ts`) reconciles it with the actual meals: it drops deleted ones, appends new ones and floats favorites. Drag is custom (`src/hooks/useTileDrag.ts`, pointer events plus long-press), with no library.
 - **Undo deletes.** `removeWithUndo` (`src/utils/undoDelete.tsx`) deletes at once and restores the same docs under the same ids on Undo. Hooks' delete functions now take the whole object (log/meal/ingredient/tracker), not an id.
+- **Import/export format.** `src/utils/exportData.ts` (columns) and `src/utils/importData.ts` (reads by header name) must stay in sync. The import also accepts the old 14-column log export. Imported meal logs have totals but `items: []`; the edit sheet handles that. The planner is pure (no Firestore) so it can be unit-tested; `importCommit.ts` does the batched writes.
+- **Volume weight.** `gramsPerMl` is what conversion uses; `volumeWeight` ({amount, unit, grams}) is only the reference as entered, for display. Older ingredients have only `gramsPerMl` and show as "1 cup = X g". The edit form keeps both untouched unless the fields change.
+- **`vite.config.js`** is an untracked compile output of `vite.config.ts` from `tsc -b`, and Vite reads it first. It's regenerated on every `npm run build`, so edit only the `.ts`.
 - **UI testing without login.** Claude tests components in a throwaway Vite harness in the session scratchpad. It aliases the data hooks and `config/firebase` to mocks and drives the page with puppeteer-core (touch events at phone size). It isn't committed; rebuild it if needed.
 - **No automated tests.** UI changes can't be clicked through by Claude without the owner's login, so verify by hand after deploys.
 
@@ -105,6 +105,15 @@ npx firebase deploy --only hosting --project nutrient-2026
 To confirm a deploy, compare the `assets/index-*.js` name in the live page with the one in `dist/assets/`.
 
 ## Session log
+
+### 2026-12-17
+- **Done:** deleted the leftover test browser profiles in %TEMP%. Recorded Nate's confirmation of the Summary meal-time windows. Built and deployed, one commit each:
+  1. CSV import/export round trip for logs and ingredients, with preview, dedupe and offline-safe writes (`a32b494`).
+  2. Cup weights: any volume reference, USDA lookup for existing ingredients, list indicator (`cbe3642`).
+  3. Docs refresh; BUILD_SUMMARY deleted (`d5585f0`).
+  Also removed "doctor"/"medical software" wording from the Data screen. Unit tests (import round trip, old format, errors, dedupe, volume weights, USDA portion picking) and harness UI tests passed. Live check: bundle hash matches, all chunks precached, works offline.
+- **Decided:** duplicates are matched by ID or by content (type + minute + name + calories; weight value; ingredient name + brand). Imported meals keep totals without the per-ingredient breakdown. USDA prefill keeps USDA's own measure, preferring cups.
+- **Left off:** Nate to test on his phone (see In progress) and say what's next (TODO in Next up).
 
 ### 2026-12-16 (evening)
 - **Done:** Nate confirmed offline works on his phone. Built and deployed his 8-item list, one commit each:
