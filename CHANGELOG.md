@@ -7,6 +7,17 @@ Items marked **(inferred)** were reconstructed from file dates, build backups or
 
 ## [Unreleased]
 
+### Added
+- **CSV import** on the Data screen: import log entries or ingredients from CSV/TSV in the same format as the exports, so an export can be imported back. A preview shows new rows, duplicates skipped and any errors by line number before anything is saved. Duplicates are matched by ID or by content (type, minute, name and calories; weight; ingredient name and brand). Import writes go through the offline cache like every other write; offline, the preview warns that duplicates were only checked against data on the device.
+- **Ingredients export** (CSV) on the Data screen.
+
+### Changed
+- Log export keeps full precision and adds Other nutrients (custom nutrients like Sodium (mg)=230), Amount, Unit, Base quantity and ID columns. Old 14-column exports still import.
+- Data screen copy no longer mentions doctors or medical software.
+
+### Fixed
+- Editing a meal entry that has no ingredient breakdown (e.g. an imported one) keeps its totals instead of showing zeros.
+
 ## 2026-12-16 (second deploy)
 
 Deployed (commit `3b5093a`).

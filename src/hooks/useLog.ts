@@ -40,11 +40,17 @@ const toLogs = (docs: { id: string; data: () => unknown }[]) =>
 
 /** Every log ever, for export. Uses the server when reachable, else the offline cache. */
 export async function fetchAllLogs(): Promise<Log[]> {
+  return (await fetchAllLogsWithSource()).logs;
+}
+
+/** All logs, plus whether they came from the on-device cache (offline: may be incomplete). */
+export async function fetchAllLogsWithSource(): Promise<{ logs: Log[]; fromCache: boolean }> {
   const q = query(collection(db, 'logs'), orderBy('timestamp', 'asc'));
   try {
-    return toLogs((await getDocs(q)).docs);
+    const snap = await getDocs(q);
+    return { logs: toLogs(snap.docs), fromCache: snap.metadata.fromCache };
   } catch {
-    return toLogs((await getDocsFromCache(q)).docs);
+    return { logs: toLogs((await getDocsFromCache(q)).docs), fromCache: true };
   }
 }
 

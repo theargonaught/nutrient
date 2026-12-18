@@ -86,7 +86,11 @@ export const EditLogSheet: React.FC<Props> = ({ log, ingredients, weightUnit, on
       : scale(it.nutrition, it.originalQuantity ? (it.quantity * k) / it.originalQuantity : k);
 
   const calculated: Nutrition | null = useMemo(() => {
-    if (log.type === 'meal') return sumNutrition(items.filter((i) => i.enabled).map(itemNutrition));
+    if (log.type === 'meal') {
+      // Imported meals have totals but no ingredient breakdown.
+      if (items.length === 0) return log.totalNutrition ? scale(log.totalNutrition, k) : null;
+      return sumNutrition(items.filter((i) => i.enabled).map(itemNutrition));
+    }
     if (log.type === 'ingredient') {
       if (singleIngredient) return calcIngredientNutrition(singleIngredient, single.quantity * k);
       const orig = log.quantity || 1;

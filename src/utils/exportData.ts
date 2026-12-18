@@ -1,5 +1,10 @@
-import { Log } from '../types';
+import { Ingredient, Log, Nutrition, NutrientDef } from '../types';
 import { loggedAmountText } from './units';
+import { customEntries } from './nutrients';
+import { toCSV, toTSV } from './csv';
+
+// The import (src/utils/importData.ts) reads these same columns by header
+// name, so an exported file can be imported back. Keep the two in sync.
 
 // ─── Formatting helpers ────────────────────────────────────────────────────────
 
@@ -18,12 +23,26 @@ function fmtTime(ts: { seconds: number }): string {
   });
 }
 
-function rnd(n: number | null | undefined): string {
-  if (n == null) return '';
-  return String(Math.round(n * 10) / 10);
+/** Full precision without float noise (146.39999999999998 → 146.4). */
+export function num(n: number | null | undefined): string {
+  if (n == null || !Number.isFinite(n)) return '';
+  return String(Number(n.toPrecision(10)));
 }
 
-// ─── Column schema ─────────────────────────────────────────────────────────────
+/** Custom nutrients as "Sodium (mg)=230; Caffeine (mg)=95". */
+export function formatOtherNutrients(n: Nutrition | null | undefined, defs: NutrientDef[]): string {
+  if (!n) return '';
+  return customEntries(n)
+    .filter(([, v]) => typeof v === 'number' && v !== 0)
+    .map(([key, v]) => {
+      const d = defs.find((x) => x.key === key);
+      const label = d ? `${d.label}${d.unit ? ` (${d.unit})` : ''}` : key;
+      return `${label}=${num(v)}`;
+    })
+    .join('; ');
+}
+
+// ─── Log columns ───────────────────────────────────────────────────────────────
 
 export const EXPORT_COLUMNS = [
   'Date',
@@ -36,17 +55,25 @@ export const EXPORT_COLUMNS = [
   'Fat (g)',
   'Fiber (g)',
   'Sugar (g)',
+  'Other nutrients',
   'Weight (lbs)',
   'Weight (kg)',
+  'Amount',
+  'Unit',
+  'Base quantity',
   'Details',
   'Notes',
-];
+  'ID',
+] as const;
 
-// ─── Row builder ───────────────────────────────────────────────────────────────
+function baseNutrients(n: Nutrition): string[] {
+  return [num(n.calories), num(n.protein_g), num(n.carbohydrates_g), num(n.fat_g), num(n.fiber_g), num(n.sugar_g)];
+}
 
-function logToRow(log: Log): (string | number)[] | null {
+function logToRow(log: Log, defs: NutrientDef[]): string[] | null {
   const date = fmtDate(log.timestamp);
   const time = fmtTime(log.timestamp);
+  const notes = log.notes ?? '';
 
   if (log.type === 'meal' && log.totalNutrition) {
     const n = log.totalNutrition;
@@ -56,9 +83,8 @@ function logToRow(log: Log): (string | number)[] | null {
       .join('; ');
     return [
       date, time, 'Meal', log.mealName ?? '',
-      rnd(n.calories), rnd(n.protein_g), rnd(n.carbohydrates_g),
-      rnd(n.fat_g), rnd(n.fiber_g), rnd(n.sugar_g),
-      '', '', details, log.notes ?? '',
+      ...baseNutrients(n), formatOtherNutrients(n, defs),
+      '', '', '', '', '', details, notes, log.id,
     ];
   }
 
@@ -66,48 +92,76 @@ function logToRow(log: Log): (string | number)[] | null {
     const n = log.nutrition;
     return [
       date, time, 'Ingredient', log.ingredientName ?? '',
-      rnd(n.calories), rnd(n.protein_g), rnd(n.carbohydrates_g),
-      rnd(n.fat_g), rnd(n.fiber_g), rnd(n.sugar_g),
-      '', '', loggedAmountText(log.amount, log.quantity, log.unit), log.notes ?? '',
+      ...baseNutrients(n), formatOtherNutrients(n, defs),
+      '', '',
+      num(log.amount ?? log.quantity), log.unit ?? '', num(log.quantity),
+      loggedAmountText(log.amount, log.quantity, log.unit), notes, log.id,
     ];
   }
 
   if (log.type === 'weight') {
     return [
       date, time, 'Weight', '',
-      '', '', '', '', '', '',
-      rnd(log.weight_lbs), rnd(log.weight_kg),
-      '', log.notes ?? '',
+      '', '', '', '', '', '', '',
+      num(log.weight_lbs), num(log.weight_kg),
+      '', '', '', '', notes, log.id,
     ];
   }
 
   return null;
 }
 
-// ─── CSV ───────────────────────────────────────────────────────────────────────
-
-function csvEscape(val: string | number): string {
-  const s = String(val);
-  if (s.includes(',') || s.includes('"') || s.includes('\n')) {
-    return `"${s.replace(/"/g, '""')}"`;
-  }
-  return s;
+function logRows(logs: Log[], defs: NutrientDef[]): string[][] {
+  return [...logs]
+    .sort((a, b) => a.timestamp.seconds - b.timestamp.seconds)
+    .map((l) => logToRow(l, defs))
+    .filter((r): r is string[] => r !== null);
 }
 
-export function generateCSV(logs: Log[]): string {
-  const sorted = [...logs].sort((a, b) => a.timestamp.seconds - b.timestamp.seconds);
-  const rows = sorted.map(logToRow).filter((r): r is (string | number)[] => r !== null);
-  return [EXPORT_COLUMNS.join(','), ...rows.map((r) => r.map(csvEscape).join(','))].join('\n');
+export function generateCSV(logs: Log[], defs: NutrientDef[] = []): string {
+  return toCSV(EXPORT_COLUMNS, logRows(logs, defs));
 }
 
-// ─── TSV ───────────────────────────────────────────────────────────────────────
+export function generateTSV(logs: Log[], defs: NutrientDef[] = []): string {
+  return toTSV(EXPORT_COLUMNS, logRows(logs, defs));
+}
 
-export function generateTSV(logs: Log[]): string {
-  const sorted = [...logs].sort((a, b) => a.timestamp.seconds - b.timestamp.seconds);
-  const rows = sorted.map(logToRow).filter((r): r is (string | number)[] => r !== null);
-  // TSV: replace any tabs in values with spaces (rare but safe)
-  const clean = (v: string | number) => String(v).replace(/\t/g, ' ');
-  return [EXPORT_COLUMNS.join('\t'), ...rows.map((r) => r.map(clean).join('\t'))].join('\n');
+// ─── Ingredient columns ────────────────────────────────────────────────────────
+
+export const INGREDIENT_COLUMNS = [
+  'Name',
+  'Brand',
+  'Base unit',
+  'Serving size',
+  'Grams per mL',
+  'Calories per unit',
+  'Protein (g) per unit',
+  'Carbs (g) per unit',
+  'Fat (g) per unit',
+  'Fiber (g) per unit',
+  'Sugar (g) per unit',
+  'Other nutrients per unit',
+  'Label ingredients',
+  'Source',
+  'ID',
+] as const;
+
+export function generateIngredientsCSV(ingredients: Ingredient[], defs: NutrientDef[] = []): string {
+  const rows = [...ingredients]
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((i) => [
+      i.name,
+      i.brand ?? '',
+      i.baseUnit,
+      num(i.servingSize),
+      num(i.gramsPerMl),
+      ...baseNutrients(i.perUnit),
+      formatOtherNutrients(i.perUnit, defs),
+      i.labelIngredients ?? '',
+      i.source,
+      i.id,
+    ]);
+  return toCSV(INGREDIENT_COLUMNS, rows);
 }
 
 // ─── Download trigger ──────────────────────────────────────────────────────────
